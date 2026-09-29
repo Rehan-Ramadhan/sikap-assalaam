@@ -2,11 +2,9 @@
   <div class="login-page">
     <!-- LEFT SIDE -->
     <section class="login-left">
-      <!-- Motif -->
       <div class="pattern pattern-top"></div>
       <div class="pattern pattern-bottom"></div>
 
-      <!-- Logo -->
       <div class="brand">
         <div class="brand-logo">
           <GraduationCap :size="30" />
@@ -18,42 +16,32 @@
         </div>
       </div>
 
-      <!-- Welcome -->
       <div class="welcome-content">
         <span class="welcome-small"> Selamat Datang di </span>
-
         <h1>SIKAP Assalaam</h1>
-
         <div class="yellow-line"></div>
-
         <p>
           Sistem Informasi Kedisiplinan dan Prestasi untuk mendukung terciptanya
           siswa yang berkarakter dan berprestasi.
         </p>
       </div>
 
-      <!-- Decorative waves -->
       <div class="wave wave-one"></div>
       <div class="wave wave-two"></div>
     </section>
 
-    <!-- RIGHT SIDE -->
     <section class="login-right">
       <div class="login-card">
         <div class="login-header">
           <span> Welcome to <strong>SIKAP</strong> </span>
-
           <h2>Sign in</h2>
         </div>
 
         <form @submit.prevent="handleLogin">
-          <!-- USERNAME -->
           <div class="form-group">
             <label for="username"> Username </label>
-
             <div class="input-box">
               <User :size="19" />
-
               <input
                 id="username"
                 v-model="username"
@@ -64,13 +52,10 @@
             </div>
           </div>
 
-          <!-- PASSWORD -->
           <div class="form-group">
             <label for="password"> Password </label>
-
             <div class="input-box">
               <LockKeyhole :size="19" />
-
               <input
                 id="password"
                 v-model="password"
@@ -78,36 +63,29 @@
                 placeholder="Masukkan password"
                 autocomplete="current-password"
               />
-
               <button
                 type="button"
                 class="password-button"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" :size="19" />
-
                 <Eye v-else :size="19" />
               </button>
             </div>
           </div>
 
-          <!-- FORGOT PASSWORD -->
           <div class="forgot-password">
             <a href="#" @click.prevent> Lupa password? </a>
           </div>
 
-          <!-- ERROR -->
           <div v-if="errorMessage" class="error-message">
             <CircleAlert :size="17" />
             <span>{{ errorMessage }}</span>
           </div>
 
-          <!-- LOGIN BUTTON -->
           <button type="submit" class="login-button" :disabled="loading">
             <span v-if="loading"> Memproses... </span>
-
             <span v-else> Sign in </span>
-
             <ArrowRight v-if="!loading" :size="18" />
           </button>
         </form>
@@ -121,9 +99,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import api from '../../utils/api'
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import api from "../../utils/api";
 
 import {
   GraduationCap,
@@ -132,98 +110,90 @@ import {
   Eye,
   EyeOff,
   CircleAlert,
-  ArrowRight
-} from 'lucide-vue-next'
+  ArrowRight,
+} from "lucide-vue-next";
 
-const router = useRouter()
+const router = useRouter();
 
-const username = ref('')
-const password = ref('')
+const username = ref("");
+const password = ref("");
 
-const showPassword = ref(false)
-const loading = ref(false)
-const errorMessage = ref('')
+const showPassword = ref(false);
+const loading = ref(false);
+const errorMessage = ref("");
 
 const handleLogin = async () => {
-  errorMessage.value = ''
+  errorMessage.value = "";
 
   if (!username.value.trim()) {
-    errorMessage.value = 'Email wajib diisi.'
-    return
+    errorMessage.value = "Email wajib diisi.";
+    return;
   }
 
   if (!password.value) {
-    errorMessage.value = 'Password wajib diisi.'
-    return
+    errorMessage.value = "Password wajib diisi.";
+    return;
   }
 
-  loading.value = true
+  loading.value = true;
 
   try {
-    const response = await api.post('/login', {
+    const response = await api.post("/login", {
       email: username.value.trim(),
-      password: password.value
-    })
+      password: password.value,
+    });
 
-    const token = response.data.token
-    const user = response.data.user
+    const token = response.data?.data?.token;
+    const user = response.data?.data?.user;
 
-    // Simpan token dan data user
-    localStorage.setItem('token', token)
-    localStorage.setItem('user', JSON.stringify(user))
-
-    console.log('Login berhasil:', user)
-
-    // =========================
-    // ROLE SISWA
-    // =========================
-    if (user.role === 'siswa') {
-      await router.push('/siswa')
-      return
+    if (!token || !user) {
+      throw new Error("Response login dari server tidak valid.");
     }
 
-    // =========================
-    // ROLE STAF
-    // =========================
-    if (user.role === 'staf') {
-      await router.push('/staff')
-      return
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(user));
+
+    console.log("Login berhasil:", user);
+
+    // Backend menggunakan role: student
+    if (user.role === "student") {
+      await router.push("/siswa");
+      return;
     }
 
-    // =========================
-    // ROLE TIDAK DIKENALI
-    // =========================
-    errorMessage.value = 'Role pengguna tidak dikenali.'
+    // Backend menggunakan role: staff
+    if (user.role === "staff") {
+      await router.push("/staf");
+      return;
+    }
 
-    // Hapus data login jika role tidak valid
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
+    errorMessage.value = "Role pengguna tidak dikenali.";
 
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
   } catch (error) {
-    console.error('Login error:', error)
+    console.error("Login error:", error);
 
     if (error.response?.status === 422) {
       errorMessage.value =
         error.response.data?.errors?.email?.[0] ||
-        'Email atau password salah.'
-
+        error.response.data?.message ||
+        "Data login tidak valid.";
     } else if (error.response?.status === 401) {
-      errorMessage.value = 'Email atau password salah.'
-
+      errorMessage.value = "Email atau password salah.";
     } else if (error.response) {
       errorMessage.value =
         error.response.data?.message ||
-        'Terjadi kesalahan saat login.'
-
+        "Terjadi kesalahan pada server Laravel.";
+    } else if (error.message === "Response login dari server tidak valid.") {
+      errorMessage.value = error.message;
     } else {
-      errorMessage.value =
-        'Tidak dapat terhubung ke server Laravel.'
+      errorMessage.value = "Tidak dapat terhubung ke server Laravel.";
     }
-
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 </script>
 
 <style scoped>

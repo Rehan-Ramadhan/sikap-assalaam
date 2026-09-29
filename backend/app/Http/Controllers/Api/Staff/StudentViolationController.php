@@ -11,7 +11,6 @@ use App\Models\Student;
 use App\Models\StudentViolation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class StudentViolationController extends Controller
 {
@@ -108,12 +107,9 @@ class StudentViolationController extends Controller
                 'keterangan' => $validated['keterangan'] ?? null,
                 'poin_tercatat' => $category->poin,
                 'status' => 'aktif',
-                'status_penanganan' => 'belum_ditangani',
             ]);
 
-            $this->processThreshold(
-                $violation->student_id
-            );
+            $this->processThreshold($violation->student_id);
 
             return $violation;
         });
@@ -129,12 +125,12 @@ class StudentViolationController extends Controller
         ], 201);
     }
 
-    public function show(StudentViolation $studentViolation)
+    public function show(StudentViolation $violation)
     {
         return response()->json([
             'success' => true,
             'message' => 'Data pelanggaran berhasil diambil.',
-            'data' => $studentViolation->load([
+            'data' => $violation->load([
                 'student.user',
                 'category',
                 'staff.user',
@@ -145,9 +141,9 @@ class StudentViolationController extends Controller
 
     public function update(
         Request $request,
-        StudentViolation $studentViolation
+        StudentViolation $violation
     ) {
-        if ($studentViolation->status === 'dibatalkan') {
+        if ($violation->status === 'dibatalkan') {
             return response()->json([
                 'success' => false,
                 'message' => 'Pelanggaran yang sudah dibatalkan tidak dapat diubah.',
@@ -174,7 +170,7 @@ class StudentViolationController extends Controller
 
         DB::transaction(function () use (
             $validated,
-            $studentViolation
+            $violation
         ) {
             $data = collect($validated)
                 ->only([
@@ -196,17 +192,17 @@ class StudentViolationController extends Controller
                 $data['poin_tercatat'] = $category->poin;
             }
 
-            $studentViolation->update($data);
+            $violation->update($data);
 
             $this->processThreshold(
-                $studentViolation->student_id
+                $violation->student_id
             );
         });
 
         return response()->json([
             'success' => true,
             'message' => 'Pelanggaran berhasil diperbarui.',
-            'data' => $studentViolation->fresh()->load([
+            'data' => $violation->fresh()->load([
                 'student.user',
                 'category',
                 'staff.user',
@@ -216,7 +212,7 @@ class StudentViolationController extends Controller
 
     public function cancel(
         Request $request,
-        StudentViolation $studentViolation
+        StudentViolation $violation
     ) {
         $validated = $request->validate([
             'cancel_reason' => [
@@ -226,7 +222,7 @@ class StudentViolationController extends Controller
             ],
         ]);
 
-        if ($studentViolation->status === 'dibatalkan') {
+        if ($violation->status === 'dibatalkan') {
             return response()->json([
                 'success' => false,
                 'message' => 'Pelanggaran sudah dibatalkan.',
@@ -236,10 +232,10 @@ class StudentViolationController extends Controller
 
         DB::transaction(function () use (
             $validated,
-            $studentViolation,
+            $violation,
             $request
         ) {
-            $studentViolation->update([
+            $violation->update([
                 'status' => 'dibatalkan',
                 'cancelled_by' => $request->user()->id,
                 'cancelled_at' => now(),
@@ -247,14 +243,14 @@ class StudentViolationController extends Controller
             ]);
 
             $this->processThreshold(
-                $studentViolation->student_id
+                $violation->student_id
             );
         });
 
         return response()->json([
             'success' => true,
             'message' => 'Pelanggaran berhasil dibatalkan.',
-            'data' => $studentViolation->fresh()->load([
+            'data' => $violation->fresh()->load([
                 'student.user',
                 'category',
                 'cancelledBy',
@@ -302,7 +298,7 @@ class StudentViolationController extends Controller
             return;
         }
 
-        $intervention = Intervention::create([
+        Intervention::create([
             'student_id' => $studentId,
             'staff_id' => $staff->id,
             'threshold_id' => $threshold->id,
@@ -330,15 +326,5 @@ class StudentViolationController extends Controller
             'message' => "Siswa {$student->user->name} mencapai threshold {$threshold->poin_minimal} poin dan membutuhkan penanganan {$threshold->tahap}.",
             'is_read' => false,
         ]);
-
-        StudentViolation::where('student_id', $studentId)
-            ->where('status', 'aktif')
-            ->where(
-                'status_penanganan',
-                'belum_ditangani'
-            )
-            ->update([
-                'status_penanganan' => $threshold->tahap,
-            ]);
     }
 }

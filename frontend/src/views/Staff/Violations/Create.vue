@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <div class="form-page">
+      <!-- Header -->
       <div class="page-header">
         <div>
           <span class="eyebrow">PELANGGARAN</span>
@@ -8,13 +9,28 @@
           <p>Catat pelanggaran yang dilakukan oleh siswa.</p>
         </div>
 
-        <button class="back-btn" @click="goBack">
+        <button type="button" class="back-btn" @click="goBack">
           <ArrowLeft :size="17" />
           Kembali
         </button>
       </div>
 
-      <form class="form-card" @submit.prevent="saveViolation">
+      <!-- Error -->
+      <div v-if="error" class="error-box">
+        <AlertCircle :size="18" />
+        <span>{{ error }}</span>
+      </div>
+
+      <!-- Loading Data -->
+      <div v-if="loading" class="loading-card">
+        <LoaderCircle :size="28" class="loading-icon" />
+        <strong>Memuat data formulir...</strong>
+        <span>Silakan tunggu sebentar.</span>
+      </div>
+
+      <!-- Form -->
+      <form v-else class="form-card" @submit.prevent="saveViolation">
+        <!-- Informasi Siswa -->
         <div class="form-section">
           <div class="section-heading">
             <div class="section-icon">
@@ -28,10 +44,16 @@
           </div>
 
           <div class="form-group">
-            <label>Siswa <span>*</span></label>
+            <label for="student"> Siswa <span>*</span> </label>
 
-            <select v-model="form.studentId" required>
+            <select
+              id="student"
+              v-model="form.studentId"
+              required
+              :disabled="submitting"
+            >
               <option value="">Pilih siswa</option>
+
               <option
                 v-for="student in students"
                 :key="student.id"
@@ -40,9 +62,14 @@
                 {{ student.name }} — {{ student.nis }}
               </option>
             </select>
+
+            <small v-if="students.length === 0" class="field-hint error-text">
+              Tidak ada siswa aktif yang tersedia.
+            </small>
           </div>
         </div>
 
+        <!-- Detail Pelanggaran -->
         <div class="form-section">
           <div class="section-heading">
             <div class="section-icon">
@@ -56,10 +83,18 @@
           </div>
 
           <div class="form-grid">
+            <!-- Kategori -->
             <div class="form-group">
-              <label>Kategori Pelanggaran <span>*</span></label>
+              <label for="category">
+                Kategori Pelanggaran <span>*</span>
+              </label>
 
-              <select v-model="form.categoryId" required>
+              <select
+                id="category"
+                v-model="form.categoryId"
+                required
+                :disabled="submitting"
+              >
                 <option value="">Pilih pelanggaran</option>
 
                 <option
@@ -70,27 +105,44 @@
                   {{ category.name }} — {{ category.points }} poin
                 </option>
               </select>
+
+              <small
+                v-if="categories.length === 0"
+                class="field-hint error-text"
+              >
+                Tidak ada kategori pelanggaran aktif yang tersedia.
+              </small>
             </div>
 
+            <!-- Tanggal -->
             <div class="form-group">
-              <label>Tanggal Kejadian <span>*</span></label>
+              <label for="date"> Tanggal Kejadian <span>*</span> </label>
 
-              <input v-model="form.date" type="date" required />
+              <input
+                id="date"
+                v-model="form.date"
+                type="date"
+                required
+                :disabled="submitting"
+              />
             </div>
 
+            <!-- Keterangan -->
             <div class="form-group full">
-              <label>Keterangan</label>
+              <label for="description"> Keterangan </label>
 
               <textarea
+                id="description"
                 v-model="form.description"
                 rows="5"
                 placeholder="Tambahkan keterangan jika diperlukan..."
+                :disabled="submitting"
               ></textarea>
             </div>
           </div>
         </div>
 
-        <!-- PREVIEW -->
+        <!-- Preview -->
         <div v-if="selectedCategory" class="preview-box">
           <div class="preview-icon">
             <AlertTriangle :size="19" />
@@ -106,17 +158,28 @@
           </div>
         </div>
 
+        <!-- Footer -->
         <div class="form-footer">
-          <button type="button" class="secondary-btn" @click="goBack">
+          <button
+            type="button"
+            class="secondary-btn"
+            :disabled="submitting"
+            @click="goBack"
+          >
             Batal
           </button>
 
           <button
             type="submit"
             class="primary-btn"
-            :disabled="submitting || loading"
+            :disabled="
+              submitting || !form.studentId || !form.categoryId || !form.date
+            "
           >
-            <Save :size="17" />
+            <LoaderCircle v-if="submitting" :size="17" class="button-loading" />
+
+            <Save v-else :size="17" />
+
             {{ submitting ? "Menyimpan..." : "Simpan Pelanggaran" }}
           </button>
         </div>
@@ -126,18 +189,26 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import AppLayout from "../../../layouts/AppLayout.vue";
 import api from "../../../utils/api";
 
-import { ArrowLeft, UserRound, AlertTriangle, Save } from "lucide-vue-next";
+import {
+  ArrowLeft,
+  UserRound,
+  AlertTriangle,
+  AlertCircle,
+  Save,
+  LoaderCircle,
+} from "lucide-vue-next";
 
 const router = useRouter();
 
 const students = ref([]);
 const categories = ref([]);
+
 const loading = ref(true);
 const submitting = ref(false);
 const error = ref("");
@@ -148,6 +219,12 @@ const form = ref({
   date: new Date().toISOString().split("T")[0],
   description: "",
 });
+
+/*
+|--------------------------------------------------------------------------
+| Helpers
+|--------------------------------------------------------------------------
+*/
 
 const unwrapData = (response) => {
   const data = response?.data?.data ?? response?.data;
@@ -165,23 +242,48 @@ const unwrapData = (response) => {
 
 const normalizeStudent = (student) => {
   return {
-    id: student.id,
-    name: student.user?.name || student.name || student.nama || "Siswa",
-    nis: student.nis || "-",
+    id: Number(student?.id),
+    name:
+      student?.user?.name ||
+      student?.name ||
+      student?.nama ||
+      "Siswa",
+    nis: student?.nis || "-",
   };
 };
 
 const normalizeCategory = (category) => {
   return {
-    id: category.id,
+    id: Number(category?.id),
+
     name:
-      category.name || category.nama || category.nama_kategori || "Kategori",
+      category?.nama_pelanggaran ||
+      category?.name ||
+      category?.nama ||
+      category?.nama_kategori ||
+      "Kategori",
+
     category:
-      category.tingkat || category.category || category.kategori || "ringan",
-    points: Number(category.poin ?? category.points ?? 0),
-    status: category.status,
+      category?.kategori ||
+      category?.tingkat ||
+      category?.category ||
+      "ringan",
+
+    points: Number(
+      category?.poin ??
+      category?.points ??
+      0
+    ),
+
+    status: category?.status,
   };
 };
+
+/*
+|--------------------------------------------------------------------------
+| Load Data
+|--------------------------------------------------------------------------
+*/
 
 const loadData = async () => {
   loading.value = true;
@@ -195,6 +297,7 @@ const loadData = async () => {
           per_page: 100,
         },
       }),
+
       api.get("/staff/violation-categories", {
         params: {
           per_page: 100,
@@ -202,64 +305,164 @@ const loadData = async () => {
       }),
     ]);
 
-    students.value = unwrapData(studentsResponse).map(normalizeStudent);
+    students.value = unwrapData(studentsResponse)
+      .map(normalizeStudent)
+      .filter((student) => student.id);
 
     categories.value = unwrapData(categoriesResponse)
       .map(normalizeCategory)
       .filter((category) => {
         return (
-          category.status === undefined ||
-          category.status === true ||
-          category.status === 1 ||
-          category.status === "aktif"
+          category.id &&
+          (
+            category.status === undefined ||
+            category.status === true ||
+            category.status === 1 ||
+            category.status === "1" ||
+            category.status === "aktif"
+          )
         );
       });
   } catch (err) {
+    console.error(
+      "Gagal memuat data formulir pelanggaran:",
+      err
+    );
+
     error.value =
-      err.response?.data?.message || "Data siswa dan kategori gagal dimuat.";
+      err?.response?.data?.message ||
+      "Data siswa dan kategori gagal dimuat.";
   } finally {
     loading.value = false;
   }
 };
 
+/*
+|--------------------------------------------------------------------------
+| Selected Category
+|--------------------------------------------------------------------------
+*/
+
 const selectedCategory = computed(() => {
+  const categoryId = Number(form.value.categoryId);
+
+  if (!categoryId) {
+    return null;
+  }
+
   return categories.value.find(
-    (item) => item.id === Number(form.value.categoryId),
+    (category) => category.id === categoryId
   );
 });
 
+/*
+|--------------------------------------------------------------------------
+| Helpers
+|--------------------------------------------------------------------------
+*/
+
 const capitalize = (value) => {
-  if (!value) return "";
+  if (!value) {
+    return "";
+  }
 
   return value.charAt(0).toUpperCase() + value.slice(1);
 };
 
+/*
+|--------------------------------------------------------------------------
+| Navigation
+|--------------------------------------------------------------------------
+*/
+
 const goBack = () => {
-  router.push("/staff/pelanggaran");
+  router.push("/staf/pelanggaran");
 };
 
-const saveViolation = async () => {
-  if (submitting.value) return;
+/*
+|--------------------------------------------------------------------------
+| Save
+|--------------------------------------------------------------------------
+*/
 
-  submitting.value = true;
+const saveViolation = async () => {
+  if (submitting.value) {
+    return;
+  }
+
   error.value = "";
 
+  if (!form.value.studentId) {
+    error.value = "Silakan pilih siswa terlebih dahulu.";
+    return;
+  }
+
+  if (!form.value.categoryId) {
+    error.value = "Silakan pilih kategori pelanggaran.";
+    return;
+  }
+
+  if (!form.value.date) {
+    error.value = "Tanggal kejadian wajib diisi.";
+    return;
+  }
+
+  submitting.value = true;
+
   try {
-    await api.post("/staff/violations", {
+    const payload = {
       student_id: Number(form.value.studentId),
       category_id: Number(form.value.categoryId),
       tanggal_kejadian: form.value.date,
-      keterangan: form.value.description.trim() || null,
-    });
+      keterangan:
+        form.value.description.trim() || null,
+    };
+
+    const response = await api.post(
+      "/staff/violations",
+      payload
+    );
+
+    console.log(
+      "Pelanggaran berhasil dicatat:",
+      response?.data
+    );
 
     window.alert("Pelanggaran berhasil dicatat.");
-    router.push("/staff/pelanggaran");
+
+    router.push("/staf/pelanggaran");
   } catch (err) {
-    error.value = err.response?.data?.message || "Pelanggaran gagal dicatat.";
+    console.error(
+      "Gagal menyimpan pelanggaran:",
+      err
+    );
+
+    const responseData = err?.response?.data;
+
+    if (responseData?.errors) {
+      const validationErrors = Object.values(
+        responseData.errors
+      ).flat();
+
+      error.value =
+        validationErrors[0] ||
+        responseData.message ||
+        "Data pelanggaran tidak valid.";
+    } else {
+      error.value =
+        responseData?.message ||
+        "Pelanggaran gagal dicatat.";
+    }
   } finally {
     submitting.value = false;
   }
 };
+
+/*
+|--------------------------------------------------------------------------
+| Mounted
+|--------------------------------------------------------------------------
+*/
 
 onMounted(loadData);
 </script>

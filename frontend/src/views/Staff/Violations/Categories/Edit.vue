@@ -1,184 +1,263 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div>
-        <button class="back-button" @click="goBack">
-          <ArrowLeft :size="17" />
-          kembali
-        </button>
+  <AppLayout>
+    <div class="page">
+      <div class="page-header">
+        <div>
+          <button class="back-button" @click="goBack">
+            <ArrowLeft :size="17" />
+            kembali
+          </button>
 
-        <p class="eyebrow">pelanggaran</p>
-        <h1>detail kategori pelanggaran</h1>
-        <p class="description">Informasi lengkap kategori pelanggaran.</p>
+          <p class="eyebrow">pelanggaran</p>
+          <h1>edit kategori pelanggaran</h1>
+          <p class="description">Perbarui informasi kategori pelanggaran.</p>
+        </div>
       </div>
 
-      <div v-if="category" class="header-actions">
-        <button class="secondary-button" @click="goToEdit">
-          <Pencil :size="17" />
-          edit
-        </button>
-
-        <button class="danger-button" @click="deleteCategory">
-          <Trash2 :size="17" />
-          hapus
-        </button>
+      <div v-if="loading" class="state">
+        <LoaderCircle class="spin" :size="30" />
+        <p>memuat data kategori...</p>
       </div>
+
+      <div v-else-if="loadError" class="alert error-alert">
+        <AlertCircle :size="18" />
+        <span>{{ loadError }}</span>
+
+        <button class="retry-button" @click="fetchCategory">coba lagi</button>
+      </div>
+
+      <form v-else class="form-card" @submit.prevent="submit">
+        <div v-if="error" class="form-alert">
+          <AlertCircle :size="18" />
+          <span>{{ error }}</span>
+        </div>
+
+        <div class="section">
+          <div class="section-heading">
+            <h2>informasi kategori</h2>
+            <p>Perbarui informasi kategori pelanggaran di bawah.</p>
+          </div>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="nama_pelanggaran">
+                nama pelanggaran <span>*</span>
+              </label>
+
+              <input
+                id="nama_pelanggaran"
+                v-model="form.nama_pelanggaran"
+                type="text"
+                maxlength="100"
+                placeholder="contoh: terlambat masuk sekolah"
+                :class="{ invalid: errors.nama_pelanggaran }"
+              />
+
+              <small v-if="errors.nama_pelanggaran">
+                {{ errors.nama_pelanggaran }}
+              </small>
+            </div>
+
+            <div class="field">
+              <label for="kategori"> tingkat pelanggaran <span>*</span> </label>
+
+              <select
+                id="kategori"
+                v-model="form.kategori"
+                :class="{ invalid: errors.kategori }"
+              >
+                <option value="" disabled>pilih tingkat</option>
+                <option value="ringan">ringan</option>
+                <option value="sedang">sedang</option>
+                <option value="berat">berat</option>
+              </select>
+
+              <small v-if="errors.kategori">
+                {{ errors.kategori }}
+              </small>
+            </div>
+
+            <div class="field">
+              <label for="poin"> poin <span>*</span> </label>
+
+              <input
+                id="poin"
+                v-model.number="form.poin"
+                type="number"
+                min="1"
+                placeholder="contoh: 5"
+                :class="{ invalid: errors.poin }"
+              />
+
+              <small v-if="errors.poin">
+                {{ errors.poin }}
+              </small>
+            </div>
+
+            <div class="field full">
+              <label for="deskripsi">deskripsi</label>
+
+              <textarea
+                id="deskripsi"
+                v-model="form.deskripsi"
+                rows="5"
+                placeholder="jelaskan detail pelanggaran jika diperlukan..."
+                :class="{ invalid: errors.deskripsi }"
+              ></textarea>
+
+              <small v-if="errors.deskripsi">
+                {{ errors.deskripsi }}
+              </small>
+            </div>
+
+            <div class="field full">
+              <div class="switch-wrapper">
+                <div>
+                  <label>status kategori</label>
+                  <p>
+                    Kategori aktif dapat digunakan saat mencatat pelanggaran.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  class="switch"
+                  :class="{ active: form.status }"
+                  :aria-pressed="form.status"
+                  @click="form.status = !form.status"
+                >
+                  <span></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button type="button" class="secondary-button" @click="goBack">
+            batal
+          </button>
+
+          <button type="submit" class="primary-button" :disabled="submitting">
+            <LoaderCircle v-if="submitting" class="spin" :size="18" />
+            <Save v-else :size="18" />
+            {{ submitting ? "menyimpan..." : "simpan perubahan" }}
+          </button>
+        </div>
+      </form>
     </div>
-
-    <div v-if="loading" class="state">
-      <LoaderCircle class="spin" :size="30" />
-      <p>memuat detail kategori...</p>
-    </div>
-
-    <div v-else-if="error" class="alert error-alert">
-      <AlertCircle :size="18" />
-      <span>{{ error }}</span>
-
-      <button class="retry-button" @click="fetchCategory">coba lagi</button>
-    </div>
-
-    <template v-else-if="category">
-      <div class="overview-card">
-        <div class="category-icon">
-          <ShieldAlert :size="26" />
-        </div>
-
-        <div class="overview-content">
-          <div class="title-row">
-            <h2>{{ category.nama_pelanggaran }}</h2>
-
-            <span
-              class="status-badge"
-              :class="category.status ? 'active' : 'inactive'"
-            >
-              <span class="status-dot"></span>
-              {{ category.status ? "aktif" : "nonaktif" }}
-            </span>
-          </div>
-
-          <p>
-            {{
-              category.deskripsi || "tidak ada deskripsi untuk kategori ini."
-            }}
-          </p>
-        </div>
-      </div>
-
-      <div class="detail-grid">
-        <div class="detail-card">
-          <div class="detail-icon level">
-            <Layers :size="20" />
-          </div>
-
-          <div>
-            <span>tingkat pelanggaran</span>
-            <strong class="level-text" :class="`level-${category.kategori}`">
-              {{ category.kategori }}
-            </strong>
-          </div>
-        </div>
-
-        <div class="detail-card">
-          <div class="detail-icon point">
-            <CircleAlert :size="20" />
-          </div>
-
-          <div>
-            <span>poin pelanggaran</span>
-            <strong>{{ category.poin }} poin</strong>
-          </div>
-        </div>
-
-        <div class="detail-card">
-          <div class="detail-icon status">
-            <CircleCheck :size="20" />
-          </div>
-
-          <div>
-            <span>status</span>
-            <strong>
-              {{ category.status ? "aktif" : "nonaktif" }}
-            </strong>
-          </div>
-        </div>
-
-        <div class="detail-card">
-          <div class="detail-icon id">
-            <Hash :size="20" />
-          </div>
-
-          <div>
-            <span>id kategori</span>
-            <strong>#{{ category.id }}</strong>
-          </div>
-        </div>
-      </div>
-
-      <div class="info-card">
-        <div class="info-heading">
-          <FileText :size="19" />
-          <div>
-            <h2>deskripsi</h2>
-            <p>Penjelasan kategori pelanggaran.</p>
-          </div>
-        </div>
-
-        <div class="description-content">
-          {{ category.deskripsi || "tidak ada deskripsi." }}
-        </div>
-      </div>
-    </template>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CircleAlert,
-  CircleCheck,
-  FileText,
-  Hash,
-  Layers,
-  LoaderCircle,
-  Pencil,
-  ShieldAlert,
-  Trash2,
-} from "lucide-vue-next";
+import { AlertCircle, ArrowLeft, LoaderCircle, Save } from "lucide-vue-next";
 
 import api from "../../../../utils/api";
+import AppLayout from "../../../../layouts/AppLayout.vue";
 
 const route = useRoute();
 const router = useRouter();
 
-const category = ref(null);
-const loading = ref(false);
+const loading = ref(true);
+const loadError = ref("");
 const error = ref("");
+const submitting = ref(false);
+
+const form = reactive({
+  nama_pelanggaran: "",
+  poin: null,
+  kategori: "",
+  deskripsi: "",
+  status: true,
+});
+
+const errors = reactive({
+  nama_pelanggaran: "",
+  poin: "",
+  kategori: "",
+  deskripsi: "",
+});
+
+const resetErrors = () => {
+  Object.keys(errors).forEach((key) => {
+    errors[key] = "";
+  });
+
+  error.value = "";
+};
+
+const mapValidationErrors = (validationErrors) => {
+  Object.entries(validationErrors || {}).forEach(([field, messages]) => {
+    if (field in errors) {
+      errors[field] = Array.isArray(messages) ? messages[0] : messages;
+    }
+  });
+};
 
 const fetchCategory = async () => {
   loading.value = true;
-  error.value = "";
+  loadError.value = "";
 
   try {
     const response = await api.get(
       `/staff/violation-categories/${route.params.id}`,
     );
 
-    category.value = response.data?.data || null;
+    const category = response.data?.data;
 
-    if (!category.value) {
-      error.value = "kategori pelanggaran tidak ditemukan.";
+    if (!category) {
+      loadError.value = "kategori pelanggaran tidak ditemukan.";
+      return;
     }
-  } catch (err) {
-    console.error("Gagal mengambil detail kategori:", err);
 
-    error.value =
-      err.response?.data?.message ||
-      "detail kategori pelanggaran gagal dimuat.";
+    form.nama_pelanggaran = category.nama_pelanggaran || "";
+    form.poin = category.poin ?? null;
+    form.kategori = category.kategori || "";
+    form.deskripsi = category.deskripsi || "";
+    form.status = Boolean(category.status);
+  } catch (err) {
+    console.error("Gagal mengambil kategori:", err);
+
+    loadError.value =
+      err.response?.data?.message || "data kategori pelanggaran gagal dimuat.";
   } finally {
     loading.value = false;
+  }
+};
+
+const submit = async () => {
+  resetErrors();
+  submitting.value = true;
+
+  try {
+    await api.put(`/staff/violation-categories/${route.params.id}`, {
+      nama_pelanggaran: form.nama_pelanggaran.trim(),
+      poin: Number(form.poin),
+      kategori: form.kategori,
+      deskripsi: form.deskripsi.trim() || null,
+      status: Boolean(form.status),
+    });
+
+    router.push({
+      name: "staf.pelanggaran.kategori.show",
+      params: { id: route.params.id },
+    });
+  } catch (err) {
+    console.error("Gagal memperbarui kategori:", err);
+
+    if (err.response?.status === 422) {
+      mapValidationErrors(err.response.data?.errors);
+
+      error.value =
+        err.response.data?.message || "periksa kembali data yang dimasukkan.";
+    } else {
+      error.value =
+        err.response?.data?.message || "kategori pelanggaran gagal diperbarui.";
+    }
+  } finally {
+    submitting.value = false;
   }
 };
 
@@ -188,51 +267,16 @@ const goBack = () => {
   });
 };
 
-const goToEdit = () => {
-  router.push({
-    name: "staf.pelanggaran.kategori.edit",
-    params: { id: route.params.id },
-  });
-};
-
-const deleteCategory = async () => {
-  if (!category.value) return;
-
-  const confirmed = window.confirm(
-    `hapus kategori "${category.value.nama_pelanggaran}"?`,
-  );
-
-  if (!confirmed) return;
-
-  try {
-    await api.delete(`/staff/violation-categories/${route.params.id}`);
-
-    router.push({
-      name: "staf.pelanggaran.kategori",
-    });
-  } catch (err) {
-    console.error("Gagal menghapus kategori:", err);
-
-    window.alert(
-      err.response?.data?.message || "kategori pelanggaran gagal dihapus.",
-    );
-  }
-};
-
 onMounted(fetchCategory);
 </script>
 
 <style scoped>
 .page {
-  max-width: 1100px;
+  max-width: 1000px;
   margin: 0 auto;
 }
 
 .page-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
   margin-bottom: 24px;
 }
 
@@ -274,69 +318,6 @@ onMounted(fetchCategory);
   font-size: 14px;
 }
 
-.header-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.secondary-button,
-.danger-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.secondary-button {
-  border: 1px solid #dbe0e6;
-  background: #fff;
-  color: #475569;
-}
-
-.secondary-button:hover {
-  background: #f8fafc;
-}
-
-.danger-button {
-  border: 1px solid #fecaca;
-  background: #fff;
-  color: #dc2626;
-}
-
-.danger-button:hover {
-  background: #fef2f2;
-}
-
-.alert {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 15px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-
-.error-alert {
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #b91c1c;
-}
-
-.retry-button {
-  margin-left: auto;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .state {
   display: flex;
   min-height: 350px;
@@ -355,188 +336,240 @@ onMounted(fetchCategory);
   animation: spin 1s linear infinite;
 }
 
-.overview-card {
+.alert,
+.form-alert {
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-bottom: 18px;
-  padding: 24px;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.alert {
+  margin-bottom: 20px;
+}
+
+.error-alert,
+.form-alert {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.retry-button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form-card {
+  overflow: hidden;
   border: 1px solid #e5e7eb;
   border-radius: 14px;
   background: #fff;
 }
 
-.category-icon {
-  display: grid;
-  width: 58px;
-  height: 58px;
-  flex-shrink: 0;
-  place-items: center;
-  border-radius: 14px;
-  background: #fff7ed;
-  color: #ea580c;
+.form-alert {
+  margin: 18px 24px 0;
 }
 
-.overview-content {
-  min-width: 0;
-  flex: 1;
+.section {
+  padding: 24px;
 }
 
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+.section-heading {
+  margin-bottom: 22px;
 }
 
-.title-row h2 {
+.section-heading h2 {
   margin: 0;
   color: #172033;
-  font-size: 21px;
+  font-size: 17px;
 }
 
-.overview-content p {
-  margin: 7px 0 0;
+.section-heading p {
+  margin: 5px 0 0;
   color: #64748b;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13px;
 }
 
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 9px;
-  border-radius: 999px;
-  font-size: 12px;
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field.full {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  color: #334155;
+  font-size: 13px;
   font-weight: 600;
 }
 
-.status-badge.active {
-  background: #ecfdf5;
-  color: #047857;
+.field label span {
+  color: #dc2626;
 }
 
-.status-badge.inactive {
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.detail-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin-bottom: 18px;
-}
-
-.detail-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #fff;
-}
-
-.detail-icon {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  place-items: center;
-  border-radius: 10px;
-}
-
-.detail-icon.level {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.detail-icon.point {
-  background: #fff7ed;
-  color: #ea580c;
-}
-
-.detail-icon.status {
-  background: #ecfdf5;
-  color: #059669;
-}
-
-.detail-icon.id {
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.detail-card span {
-  display: block;
-  margin-bottom: 4px;
-  color: #64748b;
-  font-size: 11px;
-}
-
-.detail-card strong {
-  display: block;
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dbe0e6;
+  border-radius: 9px;
+  outline: 0;
   color: #172033;
+  background: #fff;
+  font-family: inherit;
   font-size: 14px;
+  transition: 0.2s ease;
 }
 
-.level-text {
-  text-transform: capitalize;
+.field input,
+.field select {
+  height: 42px;
+  padding: 0 12px;
 }
 
-.level-ringan {
-  color: #047857 !important;
+.field textarea {
+  resize: vertical;
+  padding: 11px 12px;
+  line-height: 1.5;
 }
 
-.level-sedang {
-  color: #b45309 !important;
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 3px #eff6ff;
 }
 
-.level-berat {
-  color: #b91c1c !important;
+.field input.invalid,
+.field select.invalid,
+.field textarea.invalid {
+  border-color: #fca5a5;
 }
 
-.info-card {
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  background: #fff;
-}
-
-.info-heading {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 18px 20px;
-  border-bottom: 1px solid #e5e7eb;
-  color: #2563eb;
-}
-
-.info-heading h2 {
-  margin: 0;
-  color: #172033;
-  font-size: 15px;
-}
-
-.info-heading p {
-  margin: 3px 0 0;
-  color: #64748b;
+.field small {
+  color: #dc2626;
   font-size: 12px;
 }
 
-.description-content {
-  padding: 20px;
-  color: #475569;
+.switch-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.switch-wrapper label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.switch-wrapper p {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.switch {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.switch span {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: 0.2s ease;
+}
+
+.switch.active {
+  background: #2563eb;
+}
+
+.switch.active span {
+  left: 24px;
+}
+
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 24px;
+  border-top: 1px solid #e5e7eb;
+  background: #fafbfc;
+}
+
+.primary-button,
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 9px;
   font-size: 14px;
-  line-height: 1.7;
-  white-space: pre-wrap;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-button {
+  border: 0;
+  background: #2563eb;
+  color: #fff;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.primary-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  border: 1px solid #dbe0e6;
+  background: #fff;
+  color: #475569;
+}
+
+.secondary-button:hover {
+  background: #f8fafc;
 }
 
 @keyframes spin {
@@ -545,28 +578,25 @@ onMounted(fetchCategory);
   }
 }
 
-@media (max-width: 900px) {
-  .detail-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
 @media (max-width: 700px) {
-  .page-header {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .header-actions {
-    align-self: flex-start;
-  }
-
-  .overview-card {
-    align-items: flex-start;
-  }
-
-  .detail-grid {
+  .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .field.full {
+    grid-column: auto;
+  }
+
+  .section {
+    padding: 18px;
+  }
+
+  .form-alert {
+    margin: 18px 18px 0;
+  }
+
+  .form-footer {
+    padding: 16px 18px;
   }
 }
 </style>

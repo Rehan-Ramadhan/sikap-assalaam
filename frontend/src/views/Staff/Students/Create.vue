@@ -226,7 +226,7 @@ const form = ref({
 });
 
 const goBack = () => {
-  router.push("/staff/siswa");
+  router.push("/staf/siswa");
 };
 
 const saveStudent = async () => {
@@ -306,9 +306,9 @@ const saveStudent = async () => {
       response.data?.id;
 
     if (studentId) {
-      router.push(`/staff/siswa/${studentId}`);
+      router.push(`/staf/siswa/${studentId}`);
     } else {
-      router.push("/staff/siswa");
+      router.push("/staf/siswa");
     }
   } catch (error) {
     console.error("Gagal menambahkan siswa:", error);

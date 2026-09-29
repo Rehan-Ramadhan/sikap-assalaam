@@ -1,138 +1,142 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div>
-        <button class="back-button" @click="goBack">
-          <ArrowLeft :size="17" />
-          kembali
-        </button>
+  <AppLayout>
+    <div class="page">
+      <div class="page-header">
+        <div>
+          <button class="back-button" @click="goBack">
+            <ArrowLeft :size="17" />
+            kembali
+          </button>
 
-        <p class="eyebrow">pelanggaran</p>
-        <h1>tambah kategori pelanggaran</h1>
-        <p class="description">
-          Tambahkan kategori pelanggaran baru ke dalam sistem.
-        </p>
-      </div>
-    </div>
-
-    <div v-if="error" class="alert error-alert">
-      <AlertCircle :size="18" />
-      <span>{{ error }}</span>
-    </div>
-
-    <form class="form-card" @submit.prevent="submit">
-      <div class="section">
-        <div class="section-heading">
-          <h2>informasi kategori</h2>
-          <p>Isi informasi dasar kategori pelanggaran.</p>
+          <p class="eyebrow">pelanggaran</p>
+          <h1>tambah kategori pelanggaran</h1>
+          <p class="description">
+            Tambahkan kategori pelanggaran baru ke dalam sistem.
+          </p>
         </div>
+      </div>
 
-        <div class="form-grid">
-          <div class="field full">
-            <label for="nama_pelanggaran">
-              nama pelanggaran <span>*</span>
-            </label>
+      <div v-if="error" class="alert error-alert">
+        <AlertCircle :size="18" />
+        <span>{{ error }}</span>
+      </div>
 
-            <input
-              id="nama_pelanggaran"
-              v-model="form.nama_pelanggaran"
-              type="text"
-              maxlength="100"
-              placeholder="contoh: terlambat masuk sekolah"
-              :class="{ invalid: errors.nama_pelanggaran }"
-            />
-
-            <small v-if="errors.nama_pelanggaran">
-              {{ errors.nama_pelanggaran }}
-            </small>
+      <form class="form-card" @submit.prevent="submit">
+        <div class="section">
+          <div class="section-heading">
+            <h2>informasi kategori</h2>
+            <p>Isi informasi dasar kategori pelanggaran.</p>
           </div>
 
-          <div class="field">
-            <label for="kategori"> tingkat pelanggaran <span>*</span> </label>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="nama_pelanggaran">
+                nama pelanggaran <span>*</span>
+              </label>
 
-            <select
-              id="kategori"
-              v-model="form.kategori"
-              :class="{ invalid: errors.kategori }"
-            >
-              <option value="" disabled>pilih tingkat</option>
-              <option value="ringan">ringan</option>
-              <option value="sedang">sedang</option>
-              <option value="berat">berat</option>
-            </select>
+              <input
+                id="nama_pelanggaran"
+                v-model="form.nama_pelanggaran"
+                type="text"
+                maxlength="100"
+                placeholder="contoh: terlambat masuk sekolah"
+                :class="{ invalid: errors.nama_pelanggaran }"
+              />
 
-            <small v-if="errors.kategori">
-              {{ errors.kategori }}
-            </small>
-          </div>
+              <small v-if="errors.nama_pelanggaran">
+                {{ errors.nama_pelanggaran }}
+              </small>
+            </div>
 
-          <div class="field">
-            <label for="poin"> poin <span>*</span> </label>
+            <div class="field">
+              <label for="kategori"> tingkat pelanggaran <span>*</span> </label>
 
-            <input
-              id="poin"
-              v-model.number="form.poin"
-              type="number"
-              min="1"
-              placeholder="contoh: 5"
-              :class="{ invalid: errors.poin }"
-            />
-
-            <small v-if="errors.poin">
-              {{ errors.poin }}
-            </small>
-          </div>
-
-          <div class="field full">
-            <label for="deskripsi">deskripsi</label>
-
-            <textarea
-              id="deskripsi"
-              v-model="form.deskripsi"
-              rows="5"
-              placeholder="jelaskan detail pelanggaran jika diperlukan..."
-              :class="{ invalid: errors.deskripsi }"
-            ></textarea>
-
-            <small v-if="errors.deskripsi">
-              {{ errors.deskripsi }}
-            </small>
-          </div>
-
-          <div class="field full">
-            <div class="switch-wrapper">
-              <div>
-                <label>status kategori</label>
-                <p>Kategori aktif dapat digunakan saat mencatat pelanggaran.</p>
-              </div>
-
-              <button
-                type="button"
-                class="switch"
-                :class="{ active: form.status }"
-                :aria-pressed="form.status"
-                @click="form.status = !form.status"
+              <select
+                id="kategori"
+                v-model="form.kategori"
+                :class="{ invalid: errors.kategori }"
               >
-                <span></span>
-              </button>
+                <option value="" disabled>pilih tingkat</option>
+                <option value="ringan">ringan</option>
+                <option value="sedang">sedang</option>
+                <option value="berat">berat</option>
+              </select>
+
+              <small v-if="errors.kategori">
+                {{ errors.kategori }}
+              </small>
+            </div>
+
+            <div class="field">
+              <label for="poin"> poin <span>*</span> </label>
+
+              <input
+                id="poin"
+                v-model.number="form.poin"
+                type="number"
+                min="1"
+                placeholder="contoh: 5"
+                :class="{ invalid: errors.poin }"
+              />
+
+              <small v-if="errors.poin">
+                {{ errors.poin }}
+              </small>
+            </div>
+
+            <div class="field full">
+              <label for="deskripsi">deskripsi</label>
+
+              <textarea
+                id="deskripsi"
+                v-model="form.deskripsi"
+                rows="5"
+                placeholder="jelaskan detail pelanggaran jika diperlukan..."
+                :class="{ invalid: errors.deskripsi }"
+              ></textarea>
+
+              <small v-if="errors.deskripsi">
+                {{ errors.deskripsi }}
+              </small>
+            </div>
+
+            <div class="field full">
+              <div class="switch-wrapper">
+                <div>
+                  <label>status kategori</label>
+                  <p>
+                    Kategori aktif dapat digunakan saat mencatat pelanggaran.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  class="switch"
+                  :class="{ active: form.status }"
+                  :aria-pressed="form.status"
+                  @click="form.status = !form.status"
+                >
+                  <span></span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="form-footer">
-        <button type="button" class="secondary-button" @click="goBack">
-          batal
-        </button>
+        <div class="form-footer">
+          <button type="button" class="secondary-button" @click="goBack">
+            batal
+          </button>
 
-        <button type="submit" class="primary-button" :disabled="submitting">
-          <LoaderCircle v-if="submitting" class="spin" :size="18" />
-          <Save v-else :size="18" />
-          {{ submitting ? "menyimpan..." : "simpan kategori" }}
-        </button>
-      </div>
-    </form>
-  </div>
+          <button type="submit" class="primary-button" :disabled="submitting">
+            <LoaderCircle v-if="submitting" class="spin" :size="18" />
+            <Save v-else :size="18" />
+            {{ submitting ? "menyimpan..." : "simpan kategori" }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </AppLayout>
 </template>
 
 <script setup>
@@ -141,6 +145,8 @@ import { useRouter } from "vue-router";
 import { AlertCircle, ArrowLeft, LoaderCircle, Save } from "lucide-vue-next";
 
 import api from "../../../../utils/api";
+
+import AppLayout from "../../../../layouts/AppLayout.vue";
 
 const router = useRouter();
 

@@ -18,7 +18,6 @@
           <div class="stat-icon blue">
             <ClipboardList :size="22" />
           </div>
-
           <div class="stat-content">
             <span>Total Penanganan</span>
             <strong>{{ totalInterventions }}</strong>
@@ -29,7 +28,6 @@
           <div class="stat-icon yellow">
             <Clock3 :size="22" />
           </div>
-
           <div class="stat-content">
             <span>Menunggu</span>
             <strong>{{ waitingCount }}</strong>
@@ -40,7 +38,6 @@
           <div class="stat-icon green">
             <CheckCircle2 :size="22" />
           </div>
-
           <div class="stat-content">
             <span>Selesai</span>
             <strong>{{ completedCount }}</strong>
@@ -51,7 +48,6 @@
           <div class="stat-icon purple">
             <Users :size="22" />
           </div>
-
           <div class="stat-content">
             <span>Siswa Ditangani</span>
             <strong>{{ handledStudentCount }}</strong>
@@ -63,11 +59,10 @@
       <div class="filter-card">
         <div class="search-box">
           <Search :size="19" />
-
           <input
             v-model="search"
             type="text"
-            placeholder="Cari nama siswa atau pelanggaran..."
+            placeholder="Cari nama siswa atau NIS..."
           />
         </div>
 
@@ -99,9 +94,7 @@
       <!-- Error -->
       <div v-else-if="error" class="state-card">
         <ClipboardList :size="40" />
-
         <strong>Gagal memuat data</strong>
-
         <span>{{ error }}</span>
 
         <button class="secondary-button" @click="fetchInterventions">
@@ -117,7 +110,7 @@
               <tr>
                 <th>No</th>
                 <th>Siswa</th>
-                <th>Pelanggaran</th>
+                <th>Poin Pelanggaran</th>
                 <th>Tahap</th>
                 <th>Status</th>
                 <th>Aksi</th>
@@ -129,6 +122,7 @@
                 v-for="(intervention, index) in filteredInterventions"
                 :key="intervention.id"
               >
+                <!-- No -->
                 <td>
                   {{ index + 1 }}
                 </td>
@@ -147,11 +141,11 @@
                   </div>
                 </td>
 
-                <!-- Pelanggaran -->
+                <!-- Poin Pelanggaran -->
                 <td>
                   <div class="violation-info">
-                    <strong>{{ intervention.pelanggaran }}</strong>
-                    <span>{{ intervention.poin }} poin</span>
+                    <strong>{{ intervention.poin }} poin</strong>
+                    <span> Threshold {{ intervention.threshold }} </span>
                   </div>
                 </td>
 
@@ -204,9 +198,7 @@
                 <td colspan="6">
                   <div class="empty-state">
                     <ClipboardList :size="40" />
-
                     <strong>Data penanganan tidak ditemukan</strong>
-
                     <span>
                       Coba ubah kata pencarian atau filter yang digunakan.
                     </span>
@@ -224,7 +216,6 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-
 import {
   ClipboardList,
   Clock3,
@@ -235,7 +226,6 @@ import {
   Pencil,
   LoaderCircle,
 } from "lucide-vue-next";
-
 import AppLayout from "../../../layouts/AppLayout.vue";
 import api from "../../../utils/api";
 
@@ -243,11 +233,9 @@ const router = useRouter();
 
 const loading = ref(true);
 const error = ref("");
-
 const search = ref("");
 const selectedStage = ref("");
 const selectedStatus = ref("");
-
 const interventions = ref([]);
 
 /*
@@ -268,7 +256,6 @@ const fetchInterventions = async () => {
     });
 
     const data = response?.data?.data;
-
     const items = Array.isArray(data) ? data : data?.data || [];
 
     interventions.value = items.map(normalizeIntervention);
@@ -302,24 +289,14 @@ const normalizeIntervention = (item) => {
     id: item?.id,
 
     siswa: {
+      id: student?.id || null,
       nama: user?.name || user?.nama || student?.name || student?.nama || "-",
-
       nis: student?.nis || "-",
     },
 
-    pelanggaran:
-      item?.pelanggaran ||
-      item?.violation?.category?.nama_pelanggaran ||
-      item?.studentViolation?.category?.nama_pelanggaran ||
-      item?.student_violation?.category?.nama_pelanggaran ||
-      "-",
-
-    poin:
-      item?.poin ??
-      item?.poin_tercatat ??
-      item?.studentViolation?.poin_tercatat ??
-      item?.student_violation?.poin_tercatat ??
-      0,
+    // Intervention menggunakan total poin pelanggaran
+    // pada saat penanganan dibuat.
+    poin: item?.poin_saat_penanganan ?? 0,
 
     tahap: item?.tahap || "-",
 
@@ -335,9 +312,7 @@ const normalizeIntervention = (item) => {
     tanggalSelesai: formatDate(item?.tanggal_selesai),
 
     threshold:
-      threshold?.poin != null
-        ? `${threshold.poin} poin`
-        : threshold?.nama || threshold?.name || "-",
+      threshold?.poin_minimal != null ? `${threshold.poin_minimal} poin` : "-",
   };
 };
 
@@ -361,6 +336,14 @@ const completedCount = computed(() => {
 });
 
 const handledStudentCount = computed(() => {
+  const studentIds = interventions.value
+    .map((item) => item.siswa.id)
+    .filter(Boolean);
+
+  if (studentIds.length > 0) {
+    return new Set(studentIds).size;
+  }
+
   return new Set(
     interventions.value.map((item) => item.siswa.nis).filter(Boolean),
   ).size;
@@ -370,15 +353,11 @@ const filteredInterventions = computed(() => {
   const keyword = search.value.toLowerCase().trim();
 
   return interventions.value.filter((item) => {
-    const nama = item.siswa.nama.toLowerCase();
-    const nis = item.siswa.nis.toLowerCase();
-    const pelanggaran = item.pelanggaran.toLowerCase();
+    const nama = String(item.siswa.nama || "").toLowerCase();
+    const nis = String(item.siswa.nis || "").toLowerCase();
 
     const matchesSearch =
-      !keyword ||
-      nama.includes(keyword) ||
-      nis.includes(keyword) ||
-      pelanggaran.includes(keyword);
+      !keyword || nama.includes(keyword) || nis.includes(keyword);
 
     const matchesStage =
       !selectedStage.value || item.tahap === selectedStage.value;
@@ -400,7 +379,8 @@ const getInitial = (name) => {
   if (!name) return "?";
 
   return name
-    .split(" ")
+    .trim()
+    .split(/\s+/)
     .map((word) => word.charAt(0))
     .slice(0, 2)
     .join("")

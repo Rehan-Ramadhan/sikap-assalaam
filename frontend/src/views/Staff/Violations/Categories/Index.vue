@@ -1,198 +1,203 @@
 <template>
-  <div class="page">
-    <div class="page-header">
-      <div>
-        <p class="eyebrow">pelanggaran</p>
-        <h1>kategori pelanggaran</h1>
-        <p class="description">
-          Kelola kategori pelanggaran yang digunakan dalam sistem poin siswa.
-        </p>
-      </div>
-
-      <button class="primary-button" @click="goToCreate">
-        <Plus :size="18" />
-        tambah kategori
-      </button>
-    </div>
-
-    <div v-if="error" class="alert error-alert">
-      <AlertCircle :size="18" />
-      <span>{{ error }}</span>
-      <button class="retry-button" @click="fetchCategories">coba lagi</button>
-    </div>
-
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon">
-          <Layers :size="20" />
-        </div>
+  <AppLayout>
+    <div class="page">
+      <div class="page-header">
         <div>
-          <span class="stat-label">total kategori</span>
-          <strong>{{ categories.length }}</strong>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon light">
-          <CircleCheck :size="20" />
-        </div>
-        <div>
-          <span class="stat-label">aktif</span>
-          <strong>{{ activeCount }}</strong>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon muted">
-          <CirclePause :size="20" />
-        </div>
-        <div>
-          <span class="stat-label">nonaktif</span>
-          <strong>{{ inactiveCount }}</strong>
-        </div>
-      </div>
-    </div>
-
-    <div class="content-card">
-      <div class="toolbar">
-        <div class="search-box">
-          <Search :size="18" />
-          <input
-            v-model="search"
-            type="text"
-            placeholder="cari kategori pelanggaran..."
-          />
+          <p class="eyebrow">pelanggaran</p>
+          <h1>kategori pelanggaran</h1>
+          <p class="description">
+            Kelola kategori pelanggaran yang digunakan dalam sistem poin siswa.
+          </p>
         </div>
 
-        <select v-model="statusFilter" class="filter-select">
-          <option value="">semua status</option>
-          <option value="active">aktif</option>
-          <option value="inactive">nonaktif</option>
-        </select>
-      </div>
-
-      <div v-if="loading" class="state">
-        <LoaderCircle class="spin" :size="28" />
-        <p>memuat kategori pelanggaran...</p>
-      </div>
-
-      <div v-else-if="filteredCategories.length === 0" class="empty-state">
-        <div class="empty-icon">
-          <Layers :size="24" />
-        </div>
-
-        <h3>
-          {{
-            categories.length === 0
-              ? "belum ada kategori"
-              : "kategori tidak ditemukan"
-          }}
-        </h3>
-
-        <p>
-          {{
-            categories.length === 0
-              ? "Tambahkan kategori pelanggaran untuk mulai menggunakan sistem."
-              : "Coba ubah kata kunci pencarian atau filter."
-          }}
-        </p>
-
-        <button
-          v-if="categories.length === 0"
-          class="primary-button"
-          @click="goToCreate"
-        >
+        <button class="primary-button" @click="goToCreate">
           <Plus :size="18" />
           tambah kategori
         </button>
       </div>
 
-      <div v-else class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>kategori pelanggaran</th>
-              <th>tingkat</th>
-              <th>poin</th>
-              <th>status</th>
-              <th class="action-column">aksi</th>
-            </tr>
-          </thead>
+      <div v-if="error" class="alert error-alert">
+        <AlertCircle :size="18" />
+        <span>{{ error }}</span>
+        <button class="retry-button" @click="fetchCategories">coba lagi</button>
+      </div>
 
-          <tbody>
-            <tr v-for="category in filteredCategories" :key="category.id">
-              <td>
-                <div class="category-cell">
-                  <div class="category-icon">
-                    <ShieldAlert :size="18" />
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <Layers :size="20" />
+          </div>
+          <div>
+            <span class="stat-label">total kategori</span>
+            <strong>{{ categories.length }}</strong>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon light">
+            <CircleCheck :size="20" />
+          </div>
+          <div>
+            <span class="stat-label">aktif</span>
+            <strong>{{ activeCount }}</strong>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon muted">
+            <CirclePause :size="20" />
+          </div>
+          <div>
+            <span class="stat-label">nonaktif</span>
+            <strong>{{ inactiveCount }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-card">
+        <div class="toolbar">
+          <div class="search-box">
+            <Search :size="18" />
+            <input
+              v-model="search"
+              type="text"
+              placeholder="cari kategori pelanggaran..."
+            />
+          </div>
+
+          <select v-model="statusFilter" class="filter-select">
+            <option value="">semua status</option>
+            <option value="active">aktif</option>
+            <option value="inactive">nonaktif</option>
+          </select>
+        </div>
+
+        <div v-if="loading" class="state">
+          <LoaderCircle class="spin" :size="28" />
+          <p>memuat kategori pelanggaran...</p>
+        </div>
+
+        <div v-else-if="filteredCategories.length === 0" class="empty-state">
+          <div class="empty-icon">
+            <Layers :size="24" />
+          </div>
+
+          <h3>
+            {{
+              categories.length === 0
+                ? "belum ada kategori"
+                : "kategori tidak ditemukan"
+            }}
+          </h3>
+
+          <p>
+            {{
+              categories.length === 0
+                ? "Tambahkan kategori pelanggaran untuk mulai menggunakan sistem."
+                : "Coba ubah kata kunci pencarian atau filter."
+            }}
+          </p>
+
+          <button
+            v-if="categories.length === 0"
+            class="primary-button"
+            @click="goToCreate"
+          >
+            <Plus :size="18" />
+            tambah kategori
+          </button>
+        </div>
+
+        <div v-else class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>kategori pelanggaran</th>
+                <th>tingkat</th>
+                <th>poin</th>
+                <th>status</th>
+                <th class="action-column">aksi</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr v-for="category in filteredCategories" :key="category.id">
+                <td>
+                  <div class="category-cell">
+                    <div class="category-icon">
+                      <ShieldAlert :size="18" />
+                    </div>
+
+                    <div>
+                      <strong>{{ category.nama_pelanggaran }}</strong>
+
+                      <p v-if="category.deskripsi">
+                        {{ category.deskripsi }}
+                      </p>
+                      <p v-else class="muted-text">tidak ada deskripsi</p>
+                    </div>
                   </div>
+                </td>
 
-                  <div>
-                    <strong>{{ category.nama_pelanggaran }}</strong>
+                <td>
+                  <span
+                    class="level-badge"
+                    :class="`level-${category.kategori}`"
+                  >
+                    {{ category.kategori }}
+                  </span>
+                </td>
 
-                    <p v-if="category.deskripsi">
-                      {{ category.deskripsi }}
-                    </p>
-                    <p v-else class="muted-text">tidak ada deskripsi</p>
+                <td>
+                  <span class="point-value">
+                    {{ category.poin }}
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    :class="category.status ? 'active' : 'inactive'"
+                  >
+                    <span class="status-dot"></span>
+                    {{ category.status ? "aktif" : "nonaktif" }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="actions">
+                    <button
+                      class="icon-button"
+                      title="lihat"
+                      @click="goToShow(category.id)"
+                    >
+                      <Eye :size="17" />
+                    </button>
+
+                    <button
+                      class="icon-button"
+                      title="edit"
+                      @click="goToEdit(category.id)"
+                    >
+                      <Pencil :size="17" />
+                    </button>
+
+                    <button
+                      class="icon-button danger"
+                      title="hapus"
+                      @click="deleteCategory(category)"
+                    >
+                      <Trash2 :size="17" />
+                    </button>
                   </div>
-                </div>
-              </td>
-
-              <td>
-                <span class="level-badge" :class="`level-${category.kategori}`">
-                  {{ category.kategori }}
-                </span>
-              </td>
-
-              <td>
-                <span class="point-value">
-                  {{ category.poin }}
-                </span>
-              </td>
-
-              <td>
-                <span
-                  class="status-badge"
-                  :class="category.status ? 'active' : 'inactive'"
-                >
-                  <span class="status-dot"></span>
-                  {{ category.status ? "aktif" : "nonaktif" }}
-                </span>
-              </td>
-
-              <td>
-                <div class="actions">
-                  <button
-                    class="icon-button"
-                    title="lihat"
-                    @click="goToShow(category.id)"
-                  >
-                    <Eye :size="17" />
-                  </button>
-
-                  <button
-                    class="icon-button"
-                    title="edit"
-                    @click="goToEdit(category.id)"
-                  >
-                    <Pencil :size="17" />
-                  </button>
-
-                  <button
-                    class="icon-button danger"
-                    title="hapus"
-                    @click="deleteCategory(category)"
-                  >
-                    <Trash2 :size="17" />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup>
@@ -213,6 +218,7 @@ import {
 } from "lucide-vue-next";
 
 import api from "../../../../utils/api";
+import AppLayout from "../../../../layouts/AppLayout.vue";
 
 const router = useRouter();
 

@@ -275,13 +275,13 @@ const fetchStudent = async () => {
 onMounted(fetchStudent);
 
 const goBack = () => {
-  router.push("/staff/siswa");
+  router.push("/staf/siswa");
 };
 
 const goToEdit = () => {
   if (!student.value.id) return;
 
-  router.push(`/staff/siswa/${student.value.id}/edit`);
+  router.push(`/staf/siswa/${student.value.id}/edit`);
 };
 
 const getInitial = (name) => {

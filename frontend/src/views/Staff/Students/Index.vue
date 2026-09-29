@@ -203,7 +203,7 @@ const errorMessage = ref("");
 const normalizeStudent = (student) => {
   return {
     id: student?.id,
-    nama: student?.name ?? student?.nama ?? "-",
+    nama: student?.user?.name ?? student?.name ?? student?.nama ?? "-",
     nis: student?.nis ?? "-",
     tingkat: String(student?.tingkat ?? student?.level ?? "-"),
     jurusan: student?.jurusan ?? student?.major ?? "-",
@@ -213,12 +213,15 @@ const normalizeStudent = (student) => {
       student?.class_number ??
       "-",
     jenisKelamin: normalizeGender(
-      student?.jenis_kelamin ?? student?.jenisKelamin ?? student?.gender,
+      student?.user?.jenis_kelamin ??
+        student?.jenis_kelamin ??
+        student?.jenisKelamin ??
+        student?.gender,
     ),
     tahunMasuk:
       student?.tahun_masuk ?? student?.tahunMasuk ?? student?.entry_year ?? "-",
     status: normalizeStatus(student?.status),
-    email: student?.email ?? student?.user?.email ?? "-",
+    email: student?.user?.email ?? student?.email ?? "-",
   };
 };
 
@@ -315,15 +318,15 @@ const getInitial = (name) => {
 };
 
 const goToCreate = () => {
-  router.push("/staff/siswa/create");
+  router.push("/staf/siswa/create");
 };
 
 const goToShow = (id) => {
-  router.push(`/staff/siswa/${id}`);
+  router.push(`/staf/siswa/${id}`);
 };
 
 const goToEdit = (id) => {
-  router.push(`/staff/siswa/${id}/edit`);
+  router.push(`/staf/siswa/${id}/edit`);
 };
 
 const deleteStudent = async (student) => {

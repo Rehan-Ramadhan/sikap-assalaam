@@ -297,7 +297,7 @@ const fetchStudent = async () => {
 onMounted(fetchStudent);
 
 const goBack = () => {
-  router.push(`/staff/siswa/${studentId}`);
+  router.push(`/staf/siswa/${studentId}`);
 };
 
 const updateStudent = async () => {
@@ -369,7 +369,7 @@ const updateStudent = async () => {
 
     await api.put(`/staff/students/${studentId}`, payload);
 
-    router.push(`/staff/siswa/${studentId}`);
+    router.push(`/staf/siswa/${studentId}`);
   } catch (error) {
     console.error("Gagal memperbarui siswa:", error);
 

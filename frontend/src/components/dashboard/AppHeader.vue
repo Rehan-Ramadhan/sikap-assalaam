@@ -9,15 +9,6 @@
       <span>SIKAP Assalaam</span>
     </div>
 
-    <!-- SEARCH -->
-    <div class="navbar-search">
-      <Search :size="18" />
-
-      <input type="text" placeholder="Cari siswa, pelanggaran, prestasi..." />
-
-      <span class="search-shortcut"> / </span>
-    </div>
-
     <!-- ACTION -->
     <div class="navbar-actions">
       <!-- NOTIFICATION -->

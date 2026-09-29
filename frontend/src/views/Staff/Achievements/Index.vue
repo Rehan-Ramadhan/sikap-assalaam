@@ -619,19 +619,19 @@ const changePage = (page) => {
 */
 
 const goCreate = () => {
-  router.push("/staff/prestasi/create");
+  router.push("/staf/prestasi/create");
 };
 
 const goCategories = () => {
-  router.push("/staff/prestasi/kategori");
+  router.push("/staf/prestasi/kategori");
 };
 
 const goShow = (id) => {
-  router.push(`/staff/prestasi/${id}`);
+  router.push(`/staf/prestasi/${id}`);
 };
 
 const goEdit = (id) => {
-  router.push(`/staff/prestasi/${id}/edit`);
+  router.push(`/staf/prestasi/${id}/edit`);
 };
 
 /*

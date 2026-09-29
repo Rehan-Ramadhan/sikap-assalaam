@@ -434,7 +434,7 @@ const handleSubmit = async () => {
 
     alert("Data prestasi berhasil disimpan.");
 
-    router.push("/staff/prestasi");
+    router.push("/staf/prestasi");
   } catch (requestError) {
     const validationErrors = requestError?.response?.data?.errors;
 
@@ -466,7 +466,7 @@ const handleSubmit = async () => {
 */
 
 const goBack = () => {
-  router.push("/staff/prestasi");
+  router.push("/staf/prestasi");
 };
 
 /*

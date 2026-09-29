@@ -479,7 +479,7 @@ const handleSubmit = async () => {
 
     window.alert(response.data?.message || "Prestasi berhasil diperbarui.");
 
-    router.push(`/staff/prestasi/${id}`);
+    router.push(`/staf/prestasi/${id}`);
   } catch (error) {
     console.error("Gagal memperbarui prestasi:", error);
 
@@ -498,7 +498,7 @@ const handleSubmit = async () => {
 };
 
 const goBack = () => {
-  router.push(`/staff/prestasi/${route.params.id}`);
+  router.push(`/staf/prestasi/${route.params.id}`);
 };
 
 /*

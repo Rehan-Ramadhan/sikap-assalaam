@@ -387,7 +387,7 @@ const formatDateTime = (date) => {
 */
 
 const goBack = () => {
-  router.push("/staff/prestasi");
+  router.push("/staf/prestasi");
 };
 
 const goToEdit = () => {
@@ -395,7 +395,7 @@ const goToEdit = () => {
     return;
   }
 
-  router.push(`/staff/prestasi/${achievement.value.id}/edit`);
+  router.push(`/staf/prestasi/${achievement.value.id}/edit`);
 };
 
 /*

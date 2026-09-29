@@ -1,495 +1,382 @@
 <template>
-  <div class="space-y-6">
-    <!-- Header -->
+  <AppLayout>
     <div>
-      <button
-        type="button"
-        class="mb-4 inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-gray-900"
-        @click="goBack"
-      >
-        <ArrowLeft class="h-4 w-4" />
-        Kembali
-      </button>
+      <!-- Header -->
+      <div class="page-header">
+        <button type="button" class="back-btn" @click="goBack">
+          <ArrowLeft :size="16" />
+          Kembali
+        </button>
 
-      <div
-        class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
-      >
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900">Detail Pelanggaran</h1>
+        <div class="page-header-row">
+          <div>
+            <h1>Detail Pelanggaran</h1>
+            <p>Informasi lengkap mengenai pelanggaran siswa.</p>
+          </div>
 
-          <p class="mt-1 text-sm text-gray-500">
-            Informasi lengkap mengenai pelanggaran siswa.
-          </p>
-        </div>
+          <div class="header-actions">
+            <button
+              v-if="violation?.status !== 'dibatalkan'"
+              type="button"
+              class="edit-btn"
+              @click="goToEdit"
+            >
+              <Pencil :size="15" />
+              Edit
+            </button>
 
-        <div class="flex items-center gap-2">
-          <button
-            v-if="violation?.status !== 'dibatalkan'"
-            type="button"
-            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-            @click="goToEdit"
-          >
-            <Pencil class="h-4 w-4" />
-            Edit
-          </button>
-
-          <button
-            v-if="violation?.status !== 'dibatalkan'"
-            type="button"
-            class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
-            @click="openCancelModal"
-          >
-            <Ban class="h-4 w-4" />
-            Batalkan
-          </button>
+            <button
+              v-if="violation?.status !== 'dibatalkan'"
+              type="button"
+              class="cancel-btn"
+              @click="openCancelModal"
+            >
+              <Ban :size="15" />
+              Batalkan
+            </button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Loading -->
-    <div
-      v-if="loading"
-      class="flex min-h-[350px] items-center justify-center rounded-xl border border-gray-200 bg-white"
-    >
-      <div class="flex items-center gap-2 text-sm text-gray-500">
-        <Loader2 class="h-5 w-5 animate-spin" />
+      <!-- Loading -->
+      <div v-if="loading" class="loading-state">
+        <Loader2 :size="18" class="loading-icon" />
         Memuat detail pelanggaran...
       </div>
-    </div>
 
-    <!-- Error -->
-    <div
-      v-else-if="error"
-      class="rounded-xl border border-red-200 bg-red-50 px-5 py-4"
-    >
-      <div class="flex items-start gap-3">
-        <CircleAlert class="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+      <!-- Error -->
+      <div v-else-if="error" class="error-box">
+        <CircleAlert :size="18" />
 
         <div>
-          <p class="text-sm font-semibold text-red-800">Gagal memuat data</p>
-
-          <p class="mt-1 text-sm text-red-700">
-            {{ error }}
-          </p>
+          <strong>Gagal memuat data</strong>
+          <div>{{ error }}</div>
         </div>
       </div>
-    </div>
 
-    <!-- Content -->
-    <template v-else-if="violation">
-      <!-- Cancelled Alert -->
-      <div
-        v-if="violation.status === 'dibatalkan'"
-        class="rounded-xl border border-red-200 bg-red-50 px-5 py-4"
-      >
-        <div class="flex items-start gap-3">
-          <Ban class="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+      <!-- Content -->
+      <template v-else-if="violation">
+        <!-- Cancelled Alert -->
+        <div v-if="violation.status === 'dibatalkan'" class="cancelled-alert">
+          <Ban :size="18" />
 
-          <div class="min-w-0">
-            <p class="text-sm font-semibold text-red-800">
-              Pelanggaran dibatalkan
-            </p>
+          <div>
+            <strong>Pelanggaran dibatalkan</strong>
 
-            <p class="mt-1 text-sm text-red-700">
+            <span>
               Pelanggaran ini sudah dibatalkan dan tidak dapat diubah.
-            </p>
+            </span>
 
-            <p v-if="violation.cancelReason" class="mt-2 text-sm text-red-700">
-              <span class="font-medium">Alasan:</span>
+            <span v-if="violation.cancelReason">
+              <strong>Alasan:</strong>
               {{ violation.cancelReason }}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <!-- Main -->
-        <div class="space-y-6 lg:col-span-2">
-          <!-- Student -->
-          <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="border-b border-gray-200 px-5 py-4">
-              <h2 class="font-semibold text-gray-900">Informasi Siswa</h2>
-            </div>
-
-            <div class="p-5">
-              <div class="flex items-center gap-4">
-                <div
-                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600"
-                >
-                  <User class="h-6 w-6" />
-                </div>
-
-                <div>
-                  <p class="text-base font-semibold text-gray-900">
-                    {{ violation.studentName }}
-                  </p>
-
-                  <p class="mt-1 text-sm text-gray-500">
-                    NIS: {{ violation.nis }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Violation Detail -->
-          <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="border-b border-gray-200 px-5 py-4">
-              <h2 class="font-semibold text-gray-900">Informasi Pelanggaran</h2>
-            </div>
-
-            <div class="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
-              <!-- Violation -->
-              <div class="sm:col-span-2">
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Jenis Pelanggaran
-                </p>
-
-                <p class="mt-1 text-base font-semibold text-gray-900">
-                  {{ violation.violationName }}
-                </p>
-              </div>
-
-              <!-- Category -->
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Kategori
-                </p>
-
-                <span
-                  class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium"
-                  :class="categoryClass(violation.category)"
-                >
-                  {{ capitalize(violation.category) }}
-                </span>
-              </div>
-
-              <!-- Points -->
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">Poin</p>
-
-                <p class="mt-1 text-xl font-bold text-gray-900">
-                  {{ violation.points }}
-                  <span class="text-sm font-normal text-gray-500"> poin </span>
-                </p>
-              </div>
-
-              <!-- Date -->
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Tanggal Kejadian
-                </p>
-
-                <p class="mt-1 text-sm text-gray-700">
-                  {{ formatDate(violation.date) }}
-                </p>
-              </div>
-
-              <!-- Status -->
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Status
-                </p>
-
-                <span
-                  class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium"
-                  :class="statusClass(violation.status)"
-                >
-                  {{ formatStatus(violation.status) }}
-                </span>
-              </div>
-
-              <!-- Description -->
-              <div class="sm:col-span-2">
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Keterangan
-                </p>
-
-                <div class="mt-2 rounded-lg bg-gray-50 px-4 py-3">
-                  <p
-                    v-if="violation.description"
-                    class="whitespace-pre-line text-sm leading-6 text-gray-700"
-                  >
-                    {{ violation.description }}
-                  </p>
-
-                  <p v-else class="text-sm italic text-gray-400">
-                    Tidak ada keterangan.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Handling -->
-          <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="border-b border-gray-200 px-5 py-4">
-              <h2 class="font-semibold text-gray-900">Penanganan</h2>
-            </div>
-
-            <div class="p-5">
-              <div
-                v-if="violation.handlingStatus"
-                class="flex items-start gap-4"
-              >
-                <div
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600"
-                >
-                  <ClipboardCheck class="h-5 w-5" />
-                </div>
-
-                <div>
-                  <p class="text-xs font-medium uppercase text-gray-400">
-                    Status Penanganan
-                  </p>
-
-                  <p class="mt-1 text-sm font-semibold text-gray-900">
-                    {{ formatHandlingStatus(violation.handlingStatus) }}
-                  </p>
-                </div>
-              </div>
-
-              <div
-                v-else
-                class="flex items-center gap-3 rounded-lg bg-gray-50 px-4 py-3"
-              >
-                <ClipboardCheck class="h-5 w-5 text-gray-400" />
-
-                <p class="text-sm text-gray-500">
-                  Belum ada informasi penanganan.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Cancellation -->
-          <div
-            v-if="violation.status === 'dibatalkan'"
-            class="rounded-xl border border-red-200 bg-white shadow-sm"
-          >
-            <div class="border-b border-red-100 px-5 py-4">
-              <h2 class="font-semibold text-gray-900">Informasi Pembatalan</h2>
-            </div>
-
-            <div class="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
-              <div class="sm:col-span-2">
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Alasan Pembatalan
-                </p>
-
-                <p
-                  class="mt-2 whitespace-pre-line rounded-lg bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
-                >
-                  {{ violation.cancelReason || "-" }}
-                </p>
-              </div>
-
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Dibatalkan Oleh
-                </p>
-
-                <p class="mt-1 text-sm text-gray-700">
-                  {{ violation.cancelledBy || "-" }}
-                </p>
-              </div>
-
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Waktu Pembatalan
-                </p>
-
-                <p class="mt-1 text-sm text-gray-700">
-                  {{ formatDateTime(violation.cancelledAt) }}
-                </p>
-              </div>
-            </div>
+            </span>
           </div>
         </div>
 
-        <!-- Sidebar -->
-        <div class="space-y-6">
-          <!-- Status -->
-          <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="border-b border-gray-200 px-5 py-4">
-              <h2 class="font-semibold text-gray-900">Status</h2>
-            </div>
-
-            <div class="space-y-4 p-5">
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Status Pelanggaran
-                </p>
-
-                <span
-                  class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium"
-                  :class="statusClass(violation.status)"
-                >
-                  {{ formatStatus(violation.status) }}
-                </span>
+        <div class="detail-grid">
+          <!-- Main Content -->
+          <div class="main-content">
+            <!-- Student -->
+            <div class="detail-card">
+              <div class="card-header">
+                <h2>Informasi Siswa</h2>
               </div>
 
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Status Penanganan
-                </p>
+              <div class="card-body">
+                <div class="student-info">
+                  <div class="student-avatar">
+                    <User :size="20" />
+                  </div>
 
-                <p class="mt-1 text-sm font-medium text-gray-900">
+                  <div>
+                    <strong>{{ violation.studentName }}</strong>
+                    <span>NIS: {{ violation.nis }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Violation Detail -->
+            <div class="detail-card">
+              <div class="card-header">
+                <h2>Informasi Pelanggaran</h2>
+              </div>
+
+              <div class="card-body">
+                <div class="info-grid">
+                  <!-- Violation -->
+                  <div class="info-item full">
+                    <span class="info-label">Jenis Pelanggaran</span>
+
+                    <div class="info-value strong">
+                      {{ violation.violationName }}
+                    </div>
+                  </div>
+
+                  <!-- Category -->
+                  <div class="info-item">
+                    <span class="info-label">Kategori</span>
+
+                    <span
+                      class="category-badge"
+                      :class="categoryClass(violation.category)"
+                    >
+                      {{ capitalize(violation.category) }}
+                    </span>
+                  </div>
+
+                  <!-- Points -->
+                  <div class="info-item">
+                    <span class="info-label">Poin</span>
+
+                    <div class="info-value points">
+                      {{ violation.points }}
+                      <span>poin</span>
+                    </div>
+                  </div>
+
+                  <!-- Date -->
+                  <div class="info-item">
+                    <span class="info-label">Tanggal Kejadian</span>
+
+                    <div class="info-value">
+                      {{ formatDate(violation.date) }}
+                    </div>
+                  </div>
+
+                  <!-- Status -->
+                  <div class="info-item">
+                    <span class="info-label">Status</span>
+
+                    <span
+                      class="status-badge"
+                      :class="statusClass(violation.status)"
+                    >
+                      {{ formatStatus(violation.status) }}
+                    </span>
+                  </div>
+
+                  <!-- Description -->
+                  <div class="info-item full">
+                    <span class="info-label">Keterangan</span>
+
+                    <div
+                      class="description-box"
+                      :class="{ empty: !violation.description }"
+                    >
+                      {{ violation.description || "Tidak ada keterangan." }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Handling -->
+            <div class="detail-card">
+              <div class="card-header">
+                <h2>Penanganan</h2>
+              </div>
+
+              <div class="card-body">
+                <div class="handling-text">
                   {{
-                    violation.handlingStatus
-                      ? formatHandlingStatus(violation.handlingStatus)
-                      : "Belum ada"
+                    violation.status === "dibatalkan"
+                      ? "Pelanggaran ini tidak memiliki penanganan aktif karena sudah dibatalkan."
+                      : "Informasi penanganan akan tersedia apabila pelanggaran mencapai threshold penanganan."
                   }}
-                </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cancellation -->
+            <div v-if="violation.status === 'dibatalkan'" class="detail-card">
+              <div class="card-header">
+                <h2>Informasi Pembatalan</h2>
+              </div>
+
+              <div class="card-body">
+                <div class="info-grid">
+                  <div class="info-item full">
+                    <span class="info-label">Alasan Pembatalan</span>
+
+                    <div class="cancel-reason">
+                      {{ violation.cancelReason || "-" }}
+                    </div>
+                  </div>
+
+                  <div class="info-item">
+                    <span class="info-label">Dibatalkan Oleh</span>
+
+                    <div class="info-value">
+                      {{ violation.cancelledBy || "-" }}
+                    </div>
+                  </div>
+
+                  <div class="info-item">
+                    <span class="info-label">Waktu Pembatalan</span>
+
+                    <div class="info-value">
+                      {{ formatDateTime(violation.cancelledAt) }}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Recorded Information -->
-          <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
-            <div class="border-b border-gray-200 px-5 py-4">
-              <h2 class="font-semibold text-gray-900">Informasi Pencatatan</h2>
+          <!-- Sidebar -->
+          <div class="sidebar">
+            <!-- Status -->
+            <div class="detail-card">
+              <div class="card-header">
+                <h2>Status</h2>
+              </div>
+
+              <div class="card-body">
+                <div class="status-list">
+                  <div class="status-item">
+                    <span class="info-label">Status Pelanggaran</span>
+
+                    <span
+                      class="status-badge"
+                      :class="statusClass(violation.status)"
+                    >
+                      {{ formatStatus(violation.status) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div class="space-y-4 p-5">
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Dicatat Oleh
-                </p>
-
-                <p class="mt-1 text-sm font-medium text-gray-900">
-                  {{ violation.recordedBy || "-" }}
-                </p>
+            <!-- Recorded Information -->
+            <div class="detail-card">
+              <div class="card-header">
+                <h2>Informasi Pencatatan</h2>
               </div>
 
-              <div>
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Dibuat Pada
-                </p>
+              <div class="card-body">
+                <div class="record-list">
+                  <div class="record-item">
+                    <span class="info-label">Dicatat Oleh</span>
 
-                <p class="mt-1 text-sm text-gray-700">
-                  {{ formatDateTime(violation.createdAt) }}
-                </p>
-              </div>
+                    <strong>
+                      {{ violation.recordedBy || "-" }}
+                    </strong>
+                  </div>
 
-              <div v-if="violation.updatedAt">
-                <p class="text-xs font-medium uppercase text-gray-400">
-                  Terakhir Diperbarui
-                </p>
+                  <div class="record-item">
+                    <span class="info-label">Dibuat Pada</span>
 
-                <p class="mt-1 text-sm text-gray-700">
-                  {{ formatDateTime(violation.updatedAt) }}
-                </p>
+                    <strong>
+                      {{ formatDateTime(violation.createdAt) }}
+                    </strong>
+                  </div>
+
+                  <div v-if="violation.updatedAt" class="record-item">
+                    <span class="info-label">Terakhir Diperbarui</span>
+
+                    <strong>
+                      {{ formatDateTime(violation.updatedAt) }}
+                    </strong>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </template>
+      </template>
 
-    <!-- Cancel Modal -->
-    <div
-      v-if="cancelModal.open"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      @click.self="closeCancelModal"
-    >
-      <div class="w-full max-w-md rounded-xl bg-white shadow-xl">
-        <div
-          class="flex items-start justify-between border-b border-gray-200 px-5 py-4"
-        >
-          <div>
-            <h2 class="text-lg font-semibold text-gray-900">
-              Batalkan Pelanggaran
-            </h2>
+      <!-- Cancel Modal -->
+      <div
+        v-if="cancelModal.open"
+        class="modal-overlay"
+        @click.self="closeCancelModal"
+      >
+        <div class="cancel-modal">
+          <div class="modal-header">
+            <div>
+              <h2>Batalkan Pelanggaran</h2>
 
-            <p class="mt-1 text-sm text-gray-500">
-              Masukkan alasan pembatalan pelanggaran.
-            </p>
-          </div>
+              <p>Masukkan alasan pembatalan pelanggaran.</p>
+            </div>
 
-          <button
-            type="button"
-            class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-            :disabled="cancelModal.loading"
-            @click="closeCancelModal"
-          >
-            <X class="h-5 w-5" />
-          </button>
-        </div>
-
-        <div class="space-y-4 p-5">
-          <div class="rounded-lg bg-gray-50 p-4">
-            <p class="text-sm font-medium text-gray-900">
-              {{ violation?.violationName }}
-            </p>
-
-            <p class="mt-1 text-xs text-gray-500">
-              {{ violation?.studentName }}
-              ·
-              {{ violation?.nis }}
-            </p>
-          </div>
-
-          <div>
-            <label
-              for="cancelReason"
-              class="mb-2 block text-sm font-medium text-gray-700"
+            <button
+              type="button"
+              class="close-btn"
+              :disabled="cancelModal.loading"
+              @click="closeCancelModal"
             >
-              Alasan Pembatalan
-            </label>
-
-            <textarea
-              id="cancelReason"
-              v-model="cancelModal.reason"
-              rows="4"
-              maxlength="1000"
-              placeholder="Masukkan alasan pembatalan..."
-              class="w-full resize-none rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100"
-            />
-
-            <p class="mt-1 text-right text-xs text-gray-400">
-              {{ cancelModal.reason.length }}/1000
-            </p>
+              <X :size="16" />
+            </button>
           </div>
 
-          <div
-            v-if="cancelModal.error"
-            class="rounded-lg border border-red-200 bg-red-50 px-4 py-3"
-          >
-            <p class="text-sm text-red-700">
+          <div class="modal-content">
+            <div class="selected-violation">
+              <strong>
+                {{ violation?.violationName }}
+              </strong>
+
+              <span>
+                {{ violation?.studentName }}
+                ·
+                {{ violation?.nis }}
+              </span>
+            </div>
+
+            <div class="form-group">
+              <label for="cancelReason"> Alasan Pembatalan </label>
+
+              <textarea
+                id="cancelReason"
+                v-model="cancelModal.reason"
+                rows="4"
+                maxlength="1000"
+                placeholder="Masukkan alasan pembatalan..."
+                :disabled="cancelModal.loading"
+              />
+
+              <div class="field-hint">{{ cancelModal.reason.length }}/1000</div>
+            </div>
+
+            <div v-if="cancelModal.error" class="modal-error">
               {{ cancelModal.error }}
-            </p>
+            </div>
           </div>
-        </div>
 
-        <div class="flex justify-end gap-3 border-t border-gray-200 px-5 py-4">
-          <button
-            type="button"
-            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
-            :disabled="cancelModal.loading"
-            @click="closeCancelModal"
-          >
-            Batal
-          </button>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="modal-close-btn"
+              :disabled="cancelModal.loading"
+              @click="closeCancelModal"
+            >
+              Batal
+            </button>
 
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-            :disabled="cancelModal.loading || !cancelModal.reason.trim()"
-            @click="cancelViolation"
-          >
-            <Loader2 v-if="cancelModal.loading" class="h-4 w-4 animate-spin" />
+            <button
+              type="button"
+              class="modal-cancel-btn"
+              :disabled="cancelModal.loading || !cancelModal.reason.trim()"
+              @click="cancelViolation"
+            >
+              <Loader2
+                v-if="cancelModal.loading"
+                :size="14"
+                class="loading-icon"
+              />
 
-            <Ban v-else class="h-4 w-4" />
+              <Ban v-else :size="14" />
 
-            {{
-              cancelModal.loading ? "Membatalkan..." : "Batalkan Pelanggaran"
-            }}
-          </button>
+              {{
+                cancelModal.loading ? "Membatalkan..." : "Batalkan Pelanggaran"
+              }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup>
@@ -499,14 +386,13 @@ import {
   ArrowLeft,
   Ban,
   CircleAlert,
-  ClipboardCheck,
   Loader2,
   Pencil,
   User,
   X,
 } from "lucide-vue-next";
-
 import api from "../../../utils/api";
+import AppLayout from "../../../layouts/AppLayout.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -568,8 +454,6 @@ const normalizeViolation = (data) => ({
 
   status: data.status || "aktif",
 
-  handlingStatus: data.status_penanganan || data.handling_status || null,
-
   recordedBy: data.staff?.user?.name || data.staff?.name || "-",
 
   createdAt: data.created_at || data.createdAt || null,
@@ -614,11 +498,11 @@ const fetchViolation = async () => {
 };
 
 const goBack = () => {
-  router.push("/staff/pelanggaran");
+  router.push("/staf/pelanggaran");
 };
 
 const goToEdit = () => {
-  router.push(`/staff/pelanggaran/${route.params.id}/edit`);
+  router.push(`/staf/pelanggaran/${route.params.id}/edit`);
 };
 
 const openCancelModal = () => {
@@ -643,9 +527,10 @@ const cancelViolation = async () => {
     return;
   }
 
-  if (!cancelModal.reason.trim()) {
-    cancelModal.error = "Alasan pembatalan wajib diisi.";
+  const reason = cancelModal.reason.trim();
 
+  if (!reason) {
+    cancelModal.error = "Alasan pembatalan wajib diisi.";
     return;
   }
 
@@ -656,7 +541,7 @@ const cancelViolation = async () => {
     const response = await api.post(
       `/staff/violations/${violation.value.id}/cancel`,
       {
-        cancel_reason: cancelModal.reason.trim(),
+        cancel_reason: reason,
       },
     );
 
@@ -668,7 +553,9 @@ const cancelViolation = async () => {
       await fetchViolation();
     }
 
-    closeCancelModal();
+    cancelModal.open = false;
+    cancelModal.reason = "";
+    cancelModal.error = "";
 
     window.alert("Pelanggaran berhasil dibatalkan.");
   } catch (err) {
@@ -738,47 +625,32 @@ const formatStatus = (status) => {
   );
 };
 
-const formatHandlingStatus = (status) => {
-  if (!status) {
-    return "-";
-  }
-
-  const labels = {
-    belum_ditangani: "Belum ditangani",
-    ringan: "Tahap ringan",
-    sedang: "Tahap sedang",
-    berat: "Tahap berat",
-  };
-
-  return labels[status] || capitalize(String(status).replaceAll("_", " "));
-};
-
 const categoryClass = (category) => {
   switch (category) {
     case "ringan":
-      return "bg-green-50 text-green-700";
+      return "light";
 
     case "sedang":
-      return "bg-yellow-50 text-yellow-700";
+      return "medium";
 
     case "berat":
-      return "bg-red-50 text-red-700";
+      return "heavy";
 
     default:
-      return "bg-gray-100 text-gray-700";
+      return "";
   }
 };
 
 const statusClass = (status) => {
   switch (status) {
     case "aktif":
-      return "bg-green-50 text-green-700";
+      return "active";
 
     case "dibatalkan":
-      return "bg-red-50 text-red-700";
+      return "cancelled";
 
     default:
-      return "bg-gray-100 text-gray-700";
+      return "";
   }
 };
 
@@ -786,3 +658,848 @@ onMounted(() => {
   fetchViolation();
 });
 </script>
+
+<style scoped>
+/* =========================
+   PAGE HEADER
+========================= */
+
+.page-header {
+  margin-bottom: 20px;
+}
+
+.page-header-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.page-header h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 25px;
+}
+
+.page-header p {
+  margin: 5px 0 0;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  margin-bottom: 14px;
+
+  border: none;
+  background: transparent;
+
+  color: #94a3b8;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: color 0.2s ease;
+}
+
+.back-btn:hover {
+  color: #2563eb;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.edit-btn,
+.cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  height: 36px;
+
+  padding: 0 13px;
+
+  border-radius: 9px;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.edit-btn {
+  border: 1px solid #e2e8f0;
+
+  background: white;
+
+  color: #475569;
+}
+
+.edit-btn:hover {
+  background: #f8fafc;
+  color: #2563eb;
+}
+
+.cancel-btn {
+  border: 1px solid #dc2626;
+
+  background: #dc2626;
+
+  color: white;
+}
+
+.cancel-btn:hover {
+  background: #b91c1c;
+}
+
+/* =========================
+   CANCELLED ALERT
+========================= */
+
+.cancelled-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  margin-bottom: 18px;
+
+  padding: 13px 15px;
+
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+
+  background: #fef2f2;
+
+  color: #dc2626;
+}
+
+.cancelled-alert > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.cancelled-alert strong {
+  display: block;
+
+  margin-bottom: 3px;
+
+  color: #b91c1c;
+
+  font-size: 11px;
+}
+
+.cancelled-alert span {
+  display: block;
+
+  color: #dc2626;
+
+  font-size: 10px;
+
+  line-height: 1.6;
+}
+
+.cancelled-alert span strong {
+  display: inline;
+
+  margin: 0;
+
+  font-size: inherit;
+}
+
+/* =========================
+   CONTENT GRID
+========================= */
+
+.detail-grid {
+  display: grid;
+
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+
+  gap: 18px;
+}
+
+.main-content,
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* =========================
+   CARD
+========================= */
+
+.detail-card {
+  overflow: hidden;
+
+  background: white;
+
+  border: 1px solid #e8edf5;
+  border-radius: 16px;
+
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+}
+
+.card-header {
+  padding: 15px 18px;
+
+  border-bottom: 1px solid #eef2f7;
+}
+
+.card-header h2 {
+  margin: 0;
+
+  color: #1e293b;
+
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.card-header p {
+  margin: 4px 0 0;
+
+  color: #94a3b8;
+
+  font-size: 10px;
+}
+
+.card-body {
+  padding: 18px;
+}
+
+/* =========================
+   STUDENT
+========================= */
+
+.student-info {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.student-avatar {
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  border-radius: 11px;
+
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.student-info strong {
+  display: block;
+
+  color: #1e293b;
+
+  font-size: 12px;
+}
+
+.student-info span {
+  display: block;
+
+  margin-top: 4px;
+
+  color: #94a3b8;
+
+  font-size: 10px;
+}
+
+/* =========================
+   DETAIL GRID
+========================= */
+
+.info-grid {
+  display: grid;
+
+  grid-template-columns: repeat(2, 1fr);
+
+  gap: 18px;
+}
+
+.info-item {
+  min-width: 0;
+}
+
+.info-item.full {
+  grid-column: 1 / -1;
+}
+
+.info-label {
+  display: block;
+
+  margin-bottom: 6px;
+
+  color: #94a3b8;
+
+  font-size: 9px;
+  font-weight: 700;
+
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.info-value {
+  color: #334155;
+
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.info-value.strong {
+  color: #0f172a;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.info-value.points {
+  color: #0f172a;
+
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.info-value.points span {
+  color: #94a3b8;
+
+  font-size: 10px;
+  font-weight: 400;
+}
+
+/* =========================
+   BADGES
+========================= */
+
+.category-badge,
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+
+  width: fit-content;
+
+  padding: 4px 8px;
+
+  border-radius: 6px;
+
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.category-badge.light {
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.category-badge.medium {
+  background: #fffbeb;
+  color: #a16207;
+}
+
+.category-badge.heavy {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.status-badge.active {
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.status-badge.cancelled {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* =========================
+   DESCRIPTION
+========================= */
+
+.description-box {
+  padding: 12px 14px;
+
+  border-radius: 9px;
+
+  background: #f8fafc;
+
+  color: #475569;
+
+  font-size: 11px;
+
+  line-height: 1.7;
+
+  white-space: pre-wrap;
+}
+
+.description-box.empty {
+  color: #94a3b8;
+
+  font-style: italic;
+}
+
+/* =========================
+   HANDLING
+========================= */
+
+.handling-text {
+  padding: 12px 14px;
+
+  border: 1px solid #e0ecff;
+  border-radius: 9px;
+
+  background: #f8fbff;
+
+  color: #64748b;
+
+  font-size: 11px;
+
+  line-height: 1.7;
+}
+
+/* =========================
+   CANCELLATION
+========================= */
+
+.cancel-reason {
+  padding: 12px 14px;
+
+  border-radius: 9px;
+
+  background: #fef2f2;
+
+  color: #b91c1c;
+
+  font-size: 11px;
+
+  line-height: 1.7;
+
+  white-space: pre-wrap;
+}
+
+/* =========================
+   SIDEBAR
+========================= */
+
+.status-list,
+.record-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.status-item,
+.record-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.record-item strong,
+.status-item strong {
+  display: block;
+
+  margin-top: 5px;
+
+  color: #334155;
+
+  font-size: 11px;
+
+  line-height: 1.5;
+}
+
+/* =========================
+   LOADING
+========================= */
+
+.loading-state {
+  min-height: 350px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  background: white;
+
+  border: 1px solid #e8edf5;
+  border-radius: 16px;
+
+  color: #94a3b8;
+
+  font-size: 11px;
+}
+
+.loading-icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================
+   ERROR
+========================= */
+
+.error-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+
+  padding: 13px 15px;
+
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+
+  background: #fef2f2;
+
+  color: #dc2626;
+
+  font-size: 11px;
+}
+
+.error-box > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.error-box strong {
+  display: block;
+
+  margin-bottom: 3px;
+
+  color: #b91c1c;
+}
+
+/* =========================
+   MODAL
+========================= */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+
+  z-index: 1000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(15, 23, 42, 0.45);
+
+  backdrop-filter: blur(3px);
+}
+
+.cancel-modal {
+  width: 100%;
+  max-width: 500px;
+
+  overflow: hidden;
+
+  background: white;
+
+  border-radius: 17px;
+
+  box-shadow: 0 25px 60px rgba(15, 23, 42, 0.2);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  padding: 20px;
+
+  border-bottom: 1px solid #eef2f7;
+}
+
+.modal-header h2 {
+  margin: 0;
+
+  color: #0f172a;
+
+  font-size: 18px;
+}
+
+.modal-header p {
+  margin: 5px 0 0;
+
+  color: #94a3b8;
+
+  font-size: 10px;
+}
+
+.close-btn {
+  width: 31px;
+  height: 31px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  border: none;
+  border-radius: 8px;
+
+  background: #f8fafc;
+
+  color: #64748b;
+
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.close-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.close-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.modal-content {
+  padding: 20px;
+}
+
+.selected-violation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  margin-bottom: 16px;
+
+  padding: 13px;
+
+  border-radius: 10px;
+
+  background: #f8fafc;
+}
+
+.selected-violation strong {
+  color: #334155;
+
+  font-size: 11px;
+}
+
+.selected-violation span {
+  color: #94a3b8;
+
+  font-size: 9px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.form-group label {
+  color: #475569;
+
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+
+  min-height: 100px;
+
+  resize: vertical;
+
+  padding: 10px;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+
+  outline: none;
+
+  background: white;
+
+  color: #334155;
+
+  font-family: inherit;
+
+  font-size: 11px;
+
+  line-height: 1.6;
+
+  transition: all 0.2s ease;
+}
+
+.form-group textarea::placeholder {
+  color: #94a3b8;
+}
+
+.form-group textarea:focus {
+  border-color: #60a5fa;
+
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.07);
+}
+
+.form-group textarea:disabled {
+  background: #f8fafc;
+
+  cursor: not-allowed;
+
+  opacity: 0.7;
+}
+
+.field-hint {
+  align-self: flex-end;
+
+  margin-top: -2px;
+
+  color: #94a3b8;
+
+  font-size: 9px;
+}
+
+.modal-error {
+  margin-top: 10px;
+
+  color: #dc2626;
+
+  font-size: 10px;
+
+  line-height: 1.5;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+
+  padding: 15px 20px;
+
+  border-top: 1px solid #eef2f7;
+}
+
+.modal-close-btn,
+.modal-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  min-height: 35px;
+
+  border: none;
+  border-radius: 8px;
+
+  padding: 9px 13px;
+
+  font-size: 10px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.modal-close-btn {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.modal-close-btn:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.modal-cancel-btn {
+  background: #dc2626;
+  color: white;
+}
+
+.modal-cancel-btn:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.modal-close-btn:disabled,
+.modal-cancel-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 900px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .page-header-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .edit-btn,
+  .cancel-btn {
+    flex: 1;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .info-item.full {
+    grid-column: auto;
+  }
+
+  .card-body {
+    padding: 16px;
+  }
+
+  .modal-overlay {
+    padding: 12px;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal-close-btn,
+  .modal-cancel-btn {
+    width: 100%;
+  }
+}
+</style>

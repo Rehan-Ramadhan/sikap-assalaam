@@ -26,11 +26,11 @@
       <!-- STAFF -->
       <!-- ================================ -->
 
-      <template v-if="role === 'staf'">
+      <template v-if="role === 'staff'">
 
         <!-- Dashboard -->
         <router-link
-          to="/staff"
+          to="/staf"
           class="sidebar-menu"
           exact-active-class="active"
         >
@@ -41,7 +41,7 @@
 
         <!-- Data Siswa -->
         <router-link
-          to="/staff/siswa"
+          to="/staf/siswa"
           class="sidebar-menu"
           active-class="active"
         >
@@ -52,7 +52,7 @@
 
         <!-- Pelanggaran -->
         <router-link
-          to="/staff/pelanggaran"
+          to="/staf/pelanggaran"
           class="sidebar-menu"
           active-class="active"
         >
@@ -60,10 +60,19 @@
           <span>Pelanggaran</span>
         </router-link>
 
+        <!-- Kategori Pelanggaran -->
+        <router-link
+          to="/staf/pelanggaran/kategori"
+          class="sidebar-menu"
+          active-class="active"
+        >
+          <TriangleAlert :size="19" />
+          <span>Kategori Pelanggaran</span>
+        </router-link>
 
         <!-- Prestasi -->
         <router-link
-          to="/staff/prestasi"
+          to="/staf/prestasi"
           class="sidebar-menu"
           active-class="active"
         >
@@ -71,10 +80,19 @@
           <span>Prestasi</span>
         </router-link>
 
+        <!-- Kategori Prestasi -->
+        <router-link
+          to="/staf/prestasi/kategori"
+          class="sidebar-menu"
+          active-class="active"
+        >
+          <Trophy :size="19" />
+          <span>Kategori Prestasi</span>
+        </router-link>
 
         <!-- Penanganan -->
         <router-link
-          to="/staff/penanganan"
+          to="/staf/penanganan"
           class="sidebar-menu"
           active-class="active"
         >
@@ -85,7 +103,7 @@
 
         <!-- Laporan -->
         <router-link
-          to="/staff/laporan"
+          to="/staf/laporan"
           class="sidebar-menu"
           active-class="active"
         >
@@ -217,4 +235,3 @@ defineProps({
   }
 })
 </script>
-
