@@ -1,6 +1,5 @@
 <template>
   <aside class="sidebar">
-
     <!-- LOGO -->
     <div class="sidebar-brand">
       <div class="brand-icon">
@@ -13,21 +12,15 @@
       </div>
     </div>
 
-
     <!-- MENU UTAMA -->
     <div class="sidebar-section">
-
-      <div class="sidebar-label">
-        MENU UTAMA
-      </div>
-
+      <div class="sidebar-label">MENU UTAMA</div>
 
       <!-- ================================ -->
       <!-- STAFF -->
       <!-- ================================ -->
 
       <template v-if="role === 'staff'">
-
         <!-- Dashboard -->
         <router-link
           to="/staf"
@@ -37,7 +30,6 @@
           <LayoutDashboard :size="19" />
           <span>Dashboard</span>
         </router-link>
-
 
         <!-- Data Siswa -->
         <router-link
@@ -49,7 +41,6 @@
           <span>Data Siswa</span>
         </router-link>
 
-
         <!-- Pelanggaran -->
         <router-link
           to="/staf/pelanggaran"
@@ -58,16 +49,6 @@
         >
           <TriangleAlert :size="19" />
           <span>Pelanggaran</span>
-        </router-link>
-
-        <!-- Kategori Pelanggaran -->
-        <router-link
-          to="/staf/pelanggaran/kategori"
-          class="sidebar-menu"
-          active-class="active"
-        >
-          <TriangleAlert :size="19" />
-          <span>Kategori Pelanggaran</span>
         </router-link>
 
         <!-- Prestasi -->
@@ -80,16 +61,6 @@
           <span>Prestasi</span>
         </router-link>
 
-        <!-- Kategori Prestasi -->
-        <router-link
-          to="/staf/prestasi/kategori"
-          class="sidebar-menu"
-          active-class="active"
-        >
-          <Trophy :size="19" />
-          <span>Kategori Prestasi</span>
-        </router-link>
-
         <!-- Penanganan -->
         <router-link
           to="/staf/penanganan"
@@ -100,7 +71,6 @@
           <span>Penanganan</span>
         </router-link>
 
-
         <!-- Laporan -->
         <router-link
           to="/staf/laporan"
@@ -110,16 +80,13 @@
           <ChartNoAxesCombined :size="19" />
           <span>Laporan</span>
         </router-link>
-
       </template>
-
 
       <!-- ================================ -->
       <!-- SISWA -->
       <!-- ================================ -->
 
-      <template v-else-if="role === 'siswa'">
-
+      <template v-else-if="role === 'student'">
         <!-- Dashboard -->
         <router-link
           to="/siswa"
@@ -129,18 +96,6 @@
           <LayoutDashboard :size="19" />
           <span>Dashboard</span>
         </router-link>
-
-
-        <!-- Profil -->
-        <router-link
-          to="/siswa/profile"
-          class="sidebar-menu"
-          active-class="active"
-        >
-          <User :size="19" />
-          <span>Profil</span>
-        </router-link>
-
 
         <!-- Pelanggaran -->
         <router-link
@@ -152,7 +107,6 @@
           <span>Pelanggaran</span>
         </router-link>
 
-
         <!-- Prestasi -->
         <router-link
           to="/siswa/prestasi"
@@ -163,40 +117,30 @@
           <span>Prestasi</span>
         </router-link>
 
-
-        <!-- Intervensi -->
+        <!-- Penanganan -->
         <router-link
-          to="/siswa/intervensi"
+          to="/siswa/penanganan"
           class="sidebar-menu"
           active-class="active"
         >
           <ClipboardList :size="19" />
-          <span>Intervensi</span>
+          <span>Penanganan</span>
         </router-link>
 
-
-        <!-- Notifikasi -->
+        <!-- Laporan -->
         <router-link
-          to="/siswa/notifikasi"
+          to="/siswa/laporan"
           class="sidebar-menu"
           active-class="active"
         >
-          <Bell :size="19" />
-          <span>Notifikasi</span>
-
-          <span class="menu-badge">
-            3
-          </span>
+          <ChartNoAxesCombined :size="19" />
+          <span>Laporan</span>
         </router-link>
-
       </template>
-
     </div>
-
 
     <!-- FOOTER -->
     <div class="sidebar-footer">
-
       <div class="school-info">
         <div class="school-icon">
           <School :size="19" />
@@ -207,12 +151,9 @@
           <span>Sistem Informasi</span>
         </div>
       </div>
-
     </div>
-
   </aside>
 </template>
-
 
 <script setup>
 import {
@@ -225,13 +166,13 @@ import {
   ChartNoAxesCombined,
   User,
   Bell,
-  School
-} from 'lucide-vue-next'
+  School,
+} from "lucide-vue-next";
 
 defineProps({
   role: {
     type: String,
-    default: ''
-  }
-})
+    default: "",
+  },
+});
 </script>

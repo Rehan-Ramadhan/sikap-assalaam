@@ -34,16 +34,101 @@
             </div>
 
             <div class="form-grid">
+              <!-- Jurusan -->
+              <div class="form-group">
+                <label for="jurusan"> Jurusan <span>*</span> </label>
+
+                <select
+                  id="jurusan"
+                  v-model="selectedJurusan"
+                  :disabled="submitting || loadingFilterOptions"
+                  @change="handleJurusanChange"
+                >
+                  <option value="">Pilih jurusan</option>
+                  <option value="RPL">RPL</option>
+                  <option value="TSM">TSM</option>
+                  <option value="TKR">TKR</option>
+                </select>
+              </div>
+
+              <!-- Tingkat -->
+              <div class="form-group">
+                <label for="filter-tingkat"> Tingkat <span>*</span> </label>
+
+                <select
+                  id="filter-tingkat"
+                  v-model="selectedTingkat"
+                  :disabled="
+                    !selectedJurusan || loadingFilterOptions || submitting
+                  "
+                  @change="handleTingkatChange"
+                >
+                  <option value="">Pilih tingkat</option>
+
+                  <option
+                    v-for="tingkat in tingkatOptions"
+                    :key="tingkat"
+                    :value="String(tingkat)"
+                  >
+                    Kelas {{ tingkat }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Nomor Kelas -->
+              <div class="form-group">
+                <label for="nomor-kelas"> Nomor Kelas <span>*</span> </label>
+
+                <select
+                  id="nomor-kelas"
+                  v-model="selectedNomorKelas"
+                  :disabled="
+                    !selectedTingkat || loadingFilterOptions || submitting
+                  "
+                  @change="handleNomorKelasChange"
+                >
+                  <option value="">Pilih nomor kelas</option>
+
+                  <option
+                    v-for="nomor in nomorKelasOptions"
+                    :key="nomor"
+                    :value="String(nomor)"
+                  >
+                    {{ nomor }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Siswa -->
               <div class="form-group full-width">
                 <label for="student"> Siswa <span>*</span> </label>
 
                 <select
                   id="student"
                   v-model="form.studentId"
-                  :disabled="loadingStudents || submitting"
+                  :disabled="
+                    !selectedJurusan ||
+                    !selectedTingkat ||
+                    !selectedNomorKelas ||
+                    loadingStudents ||
+                    submitting
+                  "
+                  @change="errors.studentId = ''"
                 >
                   <option value="">
-                    {{ loadingStudents ? "Memuat siswa..." : "Pilih siswa" }}
+                    {{
+                      loadingStudents
+                        ? "Memuat siswa..."
+                        : !selectedJurusan
+                          ? "Pilih jurusan terlebih dahulu"
+                          : !selectedTingkat
+                            ? "Pilih tingkat terlebih dahulu"
+                            : !selectedNomorKelas
+                              ? "Pilih nomor kelas terlebih dahulu"
+                              : students.length
+                                ? "Pilih siswa"
+                                : "Tidak ada siswa di kelas ini"
+                    }}
                   </option>
 
                   <option
@@ -181,7 +266,12 @@
             <button
               type="submit"
               class="btn btn-primary"
-              :disabled="submitting || loadingStudents || loadingCategories"
+              :disabled="
+                submitting ||
+                loadingStudents ||
+                loadingCategories ||
+                loadingFilterOptions
+              "
             >
               <Save v-if="!submitting" :size="18" />
               <span v-if="submitting" class="loading-spinner"></span>
@@ -222,8 +312,16 @@ const router = useRouter();
 const students = ref([]);
 const categories = ref([]);
 
+const tingkatOptions = ref([]);
+const nomorKelasOptions = ref([]);
+
+const selectedJurusan = ref("");
+const selectedTingkat = ref("");
+const selectedNomorKelas = ref("");
+
 const loadingStudents = ref(false);
 const loadingCategories = ref(false);
+const loadingFilterOptions = ref(false);
 const submitting = ref(false);
 
 const error = ref("");
@@ -314,17 +412,144 @@ const normalizeCategory = (category) => {
 
 /*
 |--------------------------------------------------------------------------
+| Load Filter Options
+|--------------------------------------------------------------------------
+*/
+
+const loadFilterOptions = async () => {
+  if (!selectedJurusan.value) {
+    tingkatOptions.value = [];
+    nomorKelasOptions.value = [];
+    return;
+  }
+
+  loadingFilterOptions.value = true;
+  error.value = "";
+
+  try {
+    const params = {
+      jurusan: selectedJurusan.value,
+    };
+
+    if (selectedTingkat.value) {
+      params.tingkat = selectedTingkat.value;
+    }
+
+    const response = await api.get("/staff/students/filter-options", {
+      params,
+    });
+
+    const data = response.data?.data || {};
+
+    if (selectedTingkat.value) {
+      nomorKelasOptions.value = (data.nomor_kelas || []).map(String);
+    } else {
+      tingkatOptions.value = (data.tingkat || []).map(String);
+      nomorKelasOptions.value = [];
+    }
+  } catch (requestError) {
+    error.value = getErrorMessage(
+      requestError,
+      "Opsi filter siswa gagal dimuat.",
+    );
+
+    tingkatOptions.value = [];
+    nomorKelasOptions.value = [];
+  } finally {
+    loadingFilterOptions.value = false;
+  }
+};
+
+/*
+|--------------------------------------------------------------------------
+| Jurusan Change
+|--------------------------------------------------------------------------
+*/
+
+const handleJurusanChange = async () => {
+  selectedTingkat.value = "";
+  selectedNomorKelas.value = "";
+
+  tingkatOptions.value = [];
+  nomorKelasOptions.value = [];
+
+  students.value = [];
+  form.studentId = "";
+
+  errors.studentId = "";
+
+  if (!selectedJurusan.value) {
+    return;
+  }
+
+  await loadFilterOptions();
+};
+
+/*
+|--------------------------------------------------------------------------
+| Tingkat Change
+|--------------------------------------------------------------------------
+*/
+
+const handleTingkatChange = async () => {
+  selectedNomorKelas.value = "";
+
+  nomorKelasOptions.value = [];
+
+  students.value = [];
+  form.studentId = "";
+
+  errors.studentId = "";
+
+  if (!selectedTingkat.value) {
+    return;
+  }
+
+  await loadFilterOptions();
+};
+
+/*
+|--------------------------------------------------------------------------
+| Nomor Kelas Change
+|--------------------------------------------------------------------------
+*/
+
+const handleNomorKelasChange = async () => {
+  students.value = [];
+  form.studentId = "";
+
+  errors.studentId = "";
+
+  if (
+    !selectedJurusan.value ||
+    !selectedTingkat.value ||
+    !selectedNomorKelas.value
+  ) {
+    return;
+  }
+
+  await loadStudents();
+};
+
+/*
+|--------------------------------------------------------------------------
 | Load Students
 |--------------------------------------------------------------------------
 */
 
 const loadStudents = async () => {
   loadingStudents.value = true;
+  error.value = "";
 
   try {
     const response = await api.get("/staff/students", {
       params: {
+        jurusan: selectedJurusan.value,
+        tingkat: selectedTingkat.value,
+        nomor_kelas: selectedNomorKelas.value,
         status: "aktif",
+        sort_by: "nama",
+        sort_order: "asc",
         per_page: 100,
       },
     });
@@ -334,6 +559,8 @@ const loadStudents = async () => {
       .sort((a, b) => a.nama.localeCompare(b.nama));
   } catch (requestError) {
     error.value = getErrorMessage(requestError, "Data siswa gagal dimuat.");
+
+    students.value = [];
   } finally {
     loadingStudents.value = false;
   }
@@ -392,7 +619,16 @@ const validateForm = () => {
 
   let valid = true;
 
-  if (!form.studentId) {
+  if (!selectedJurusan.value) {
+    error.value = "Jurusan wajib dipilih.";
+    valid = false;
+  } else if (!selectedTingkat.value) {
+    error.value = "Tingkat wajib dipilih.";
+    valid = false;
+  } else if (!selectedNomorKelas.value) {
+    error.value = "Nomor kelas wajib dipilih.";
+    valid = false;
+  } else if (!form.studentId) {
     errors.studentId = "Siswa wajib dipilih.";
     valid = false;
   }
@@ -407,6 +643,10 @@ const validateForm = () => {
     valid = false;
   }
 
+  if (!valid && !error.value) {
+    error.value = "Periksa kembali data yang wajib diisi.";
+  }
+
   return valid;
 };
 
@@ -417,11 +657,12 @@ const validateForm = () => {
 */
 
 const handleSubmit = async () => {
+  error.value = "";
+
   if (!validateForm()) {
     return;
   }
 
-  error.value = "";
   submitting.value = true;
 
   try {
@@ -476,7 +717,7 @@ const goBack = () => {
 */
 
 onMounted(async () => {
-  await Promise.all([loadStudents(), loadCategories()]);
+  await loadCategories();
 });
 </script>
 

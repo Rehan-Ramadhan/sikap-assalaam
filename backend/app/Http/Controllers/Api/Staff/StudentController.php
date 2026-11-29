@@ -12,40 +12,163 @@ use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
+    public function filterOptions(Request $request)
+    {
+        $validated = $request->validate([
+            'jurusan' => [
+                'required',
+                Rule::in(['RPL', 'TSM', 'TKR']),
+            ],
+            'tingkat' => [
+                'nullable',
+                Rule::in(['10', '11', '12']),
+            ],
+        ]);
+
+        $query = Student::query()
+            ->where('status', '!=', 'lulus')
+            ->where('jurusan', $validated['jurusan']);
+
+        $tingkat = (clone $query)
+            ->select('tingkat')
+            ->distinct()
+            ->orderBy('tingkat')
+            ->pluck('tingkat');
+
+        $nomorKelas = collect();
+
+        if (!empty($validated['tingkat'])) {
+            $nomorKelas = (clone $query)
+                ->where('tingkat', $validated['tingkat'])
+                ->whereNotNull('nomor_kelas')
+                ->select('nomor_kelas')
+                ->distinct()
+                ->orderBy('nomor_kelas')
+                ->pluck('nomor_kelas');
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Opsi filter siswa berhasil diambil.',
+            'data' => [
+                'tingkat' => $tingkat,
+                'nomor_kelas' => $nomorKelas,
+            ],
+        ]);
+    }
+
     public function index(Request $request)
     {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+
+            'tingkat' => [
+                'nullable',
+                Rule::in(['10', '11', '12']),
+            ],
+
+            'jurusan' => [
+                'nullable',
+                Rule::in(['RPL', 'TSM', 'TKR']),
+            ],
+
+            'nomor_kelas' => [
+                'nullable',
+                'integer',
+                'min:1',
+            ],
+
+            'status' => [
+                'nullable',
+                Rule::in(['aktif', 'nonaktif', 'lulus']),
+            ],
+
+            'belum_lulus' => [
+                'nullable',
+                'boolean',
+            ],
+
+            'sort_by' => [
+                'nullable',
+                Rule::in([
+                    'nama',
+                    'nis',
+                    'tingkat',
+                    'jurusan',
+                    'nomor_kelas',
+                    'tahun_masuk',
+                    'status',
+                ]),
+            ],
+
+            'sort_order' => [
+                'nullable',
+                Rule::in(['asc', 'desc']),
+            ],
+
+            'per_page' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:100',
+            ],
+
+            'page' => [
+                'nullable',
+                'integer',
+                'min:1',
+            ],
+        ]);
+
         $query = Student::with('user');
 
-        if ($request->filled('search')) {
-            $search = $request->string('search');
+        if (!empty($validated['search'])) {
+            $search = $validated['search'];
 
             $query->where(function ($q) use ($search) {
                 $q->where('nis', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($userQuery) use ($search) {
-                        $userQuery->where(
-                            'name',
-                            'like',
-                            "%{$search}%"
-                        );
+                        $userQuery->where('name', 'like', "%{$search}%");
                     });
             });
         }
 
-        if ($request->filled('tingkat')) {
-            $query->where('tingkat', $request->tingkat);
+        if (!empty($validated['tingkat'])) {
+            $query->where('tingkat', $validated['tingkat']);
         }
 
-        if ($request->filled('jurusan')) {
-            $query->where('jurusan', $request->jurusan);
+        if (!empty($validated['jurusan'])) {
+            $query->where('jurusan', $validated['jurusan']);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (!empty($validated['nomor_kelas'])) {
+            $query->where('nomor_kelas', $validated['nomor_kelas']);
+        }
+
+        if (!empty($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+
+        if (!empty($validated['belum_lulus'])) {
+            $query->where('status', '!=', 'lulus');
+        }
+
+        $sortBy = $validated['sort_by'] ?? 'nama';
+        $sortOrder = $validated['sort_order'] ?? 'asc';
+
+        if ($sortBy === 'nama') {
+            $query->orderBy(
+                User::select('name')
+                    ->whereColumn('users.id', 'students.user_id'),
+                $sortOrder
+            );
+        } else {
+            $query->orderBy('students.' . $sortBy, $sortOrder);
         }
 
         $students = $query
-            ->latest()
-            ->paginate($request->integer('per_page', 15));
+            ->paginate($validated['per_page'] ?? 10)
+            ->withQueryString();
 
         return response()->json([
             'success' => true,

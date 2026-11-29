@@ -212,24 +212,12 @@ import {
 const route = useRoute();
 const router = useRouter();
 
-/*
-|--------------------------------------------------------------------------
-| State
-|--------------------------------------------------------------------------
-*/
-
 const loading = ref(true);
 const submitting = ref(false);
 const achievement = ref(null);
 
 const students = ref([]);
 const categories = ref([]);
-
-/*
-|--------------------------------------------------------------------------
-| Form
-|--------------------------------------------------------------------------
-*/
 
 const form = reactive({
   studentId: "",
@@ -244,11 +232,10 @@ const errors = reactive({
   tanggalPrestasi: "",
 });
 
-/*
-|--------------------------------------------------------------------------
-| Computed
-|--------------------------------------------------------------------------
-*/
+const getId = () => {
+  const id = Number(route.params.id);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
 
 const selectedCategory = computed(() => {
   return (
@@ -258,29 +245,20 @@ const selectedCategory = computed(() => {
   );
 });
 
-/*
-|--------------------------------------------------------------------------
-| Helpers
-|--------------------------------------------------------------------------
-*/
-
 const unwrapData = (payload) => {
   const data = payload?.data;
 
-  if (Array.isArray(data)) {
-    return data;
-  }
-
-  if (Array.isArray(data?.data)) {
-    return data.data;
-  }
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
 
   return [];
 };
 
 const getErrorMessage = (error) => {
   return (
-    error?.response?.data?.message || "Terjadi kesalahan. Silakan coba lagi."
+    error?.response?.data?.message ||
+    error?.message ||
+    "Terjadi kesalahan. Silakan coba lagi."
   );
 };
 
@@ -315,12 +293,6 @@ const normalizeCategory = (category) => {
   };
 };
 
-/*
-|--------------------------------------------------------------------------
-| Load Students
-|--------------------------------------------------------------------------
-*/
-
 const loadStudents = async () => {
   const response = await api.get("/staff/students", {
     params: {
@@ -329,14 +301,10 @@ const loadStudents = async () => {
     },
   });
 
-  students.value = unwrapData(response.data).map(normalizeStudent);
+  students.value = unwrapData(response.data)
+    .map(normalizeStudent)
+    .filter((student) => Number.isInteger(student.id) && student.id > 0);
 };
-
-/*
-|--------------------------------------------------------------------------
-| Load Categories
-|--------------------------------------------------------------------------
-*/
 
 const loadCategories = async () => {
   const response = await api.get("/staff/achievement-categories", {
@@ -348,74 +316,92 @@ const loadCategories = async () => {
   categories.value = unwrapData(response.data)
     .map(normalizeCategory)
     .filter((category) => {
-      return (
+      const active =
         category.status === undefined ||
         category.status === null ||
         category.status === true ||
         category.status === 1 ||
-        category.status === "aktif"
-      );
+        category.status === "1" ||
+        category.status === "aktif";
+
+      return active && Number.isInteger(category.id) && category.id > 0;
     });
 };
 
-/*
-|--------------------------------------------------------------------------
-| Load Achievement
-|--------------------------------------------------------------------------
-*/
-
 const loadAchievement = async () => {
-  const id = Number(route.params.id);
+  const id = getId();
 
   if (!id) {
-    achievement.value = null;
-    return;
+    throw new Error("ID prestasi pada URL tidak valid.");
   }
 
   const response = await api.get(`/staff/achievements/${id}`);
+  const data = response.data?.data ?? response.data;
 
-  const data = response.data?.data;
-
-  if (!data) {
-    achievement.value = null;
-    return;
+  if (!data || !data.id) {
+    throw new Error("Data prestasi tidak ditemukan.");
   }
 
   achievement.value = data;
 
   form.studentId = String(data.student_id ?? data.student?.id ?? "");
   form.categoryId = String(data.category_id ?? data.category?.id ?? "");
-  form.tanggalPrestasi = data.tanggal_prestasi || "";
+
+  form.tanggalPrestasi = data.tanggal_prestasi
+    ? String(data.tanggal_prestasi).slice(0, 10)
+    : "";
+
   form.keterangan = data.keterangan || "";
 };
-
-/*
-|--------------------------------------------------------------------------
-| Load Data
-|--------------------------------------------------------------------------
-*/
 
 const loadData = async () => {
   loading.value = true;
 
   try {
-    await Promise.all([loadStudents(), loadCategories(), loadAchievement()]);
+    // Muat data utama terlebih dahulu.
+    await loadAchievement();
+
+    // Muat pilihan dropdown secara terpisah.
+    const results = await Promise.allSettled([
+      loadStudents(),
+      loadCategories(),
+    ]);
+
+    results.forEach((result) => {
+      if (result.status === "rejected") {
+        console.error("Gagal memuat pilihan form:", result.reason);
+      }
+    });
+
+    // Pastikan siswa yang sedang memiliki prestasi tetap muncul.
+    if (
+      form.studentId &&
+      !students.value.some(
+        (student) => student.id === Number(form.studentId),
+      ) &&
+      achievement.value?.student
+    ) {
+      students.value.unshift(normalizeStudent(achievement.value.student));
+    }
+
+    // Pastikan kategori lama tetap muncul jika sudah nonaktif.
+    if (
+      form.categoryId &&
+      !categories.value.some(
+        (category) => category.id === Number(form.categoryId),
+      ) &&
+      achievement.value?.category
+    ) {
+      categories.value.unshift(normalizeCategory(achievement.value.category));
+    }
   } catch (error) {
     console.error("Gagal memuat data edit prestasi:", error);
-
     achievement.value = null;
-
     window.alert(getErrorMessage(error));
   } finally {
     loading.value = false;
   }
 };
-
-/*
-|--------------------------------------------------------------------------
-| Validation
-|--------------------------------------------------------------------------
-*/
 
 const validateForm = () => {
   errors.studentId = "";
@@ -442,22 +428,14 @@ const validateForm = () => {
   return valid;
 };
 
-/*
-|--------------------------------------------------------------------------
-| Methods
-|--------------------------------------------------------------------------
-*/
-
 const handleCategoryChange = () => {
   errors.categoryId = "";
 };
 
 const handleSubmit = async () => {
-  if (!validateForm()) {
-    return;
-  }
+  if (!validateForm()) return;
 
-  const id = Number(route.params.id);
+  const id = getId();
 
   if (!id) {
     window.alert("ID prestasi tidak valid.");
@@ -487,7 +465,6 @@ const handleSubmit = async () => {
 
     if (validationErrors) {
       errors.categoryId = validationErrors.category_id?.[0] || "";
-
       errors.tanggalPrestasi = validationErrors.tanggal_prestasi?.[0] || "";
     }
 
@@ -498,14 +475,14 @@ const handleSubmit = async () => {
 };
 
 const goBack = () => {
-  router.push(`/staf/prestasi/${route.params.id}`);
-};
+  const id = getId();
 
-/*
-|--------------------------------------------------------------------------
-| Lifecycle
-|--------------------------------------------------------------------------
-*/
+  if (id) {
+    router.push(`/staf/prestasi/${id}`);
+  } else {
+    router.push("/staf/prestasi");
+  }
+};
 
 onMounted(() => {
   loadData();

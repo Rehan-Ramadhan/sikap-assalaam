@@ -39,6 +39,18 @@ import InterventionEdit from "../views/Staff/Intervention/Edit.vue";
 
 // siswa
 import SiswaDashboard from "../views/Siswa/Dashboard.vue";
+import SiswaProfile from "../views/Siswa/Profile.vue";
+
+import SiswaViolations from "../views/Siswa/Violations/Index.vue";
+import SiswaViolationShow from "../views/Siswa/Violations/Show.vue";
+
+import SiswaAchievements from "../views/Siswa/Achievements/Index.vue";
+import SiswaAchievementShow from "../views/Siswa/Achievements/Show.vue";
+
+import SiswaInterventions from "../views/Siswa/Interventions/Index.vue";
+import SiswaInterventionShow from "../views/Siswa/Interventions/Show.vue";
+
+import SiswaReports from "../views/Siswa/Reports/Index.vue";
 
 import { getUser, isAuthenticated } from "../utils/auth";
 
@@ -75,7 +87,7 @@ const routes = [
     },
   },
 
-  // siswa
+  // staff
   {
     path: "/staf/siswa",
     name: "staf.siswa",
@@ -151,7 +163,7 @@ const routes = [
     },
   },
 
-    // kategori pelanggaran
+  // kategori pelanggaran
   {
     path: "/staf/pelanggaran/kategori",
     name: "staf.pelanggaran.kategori",
@@ -318,12 +330,75 @@ const routes = [
   {
     path: "/siswa/laporan",
     name: "siswa.laporan",
-    component: ReportIndex,
+    component: SiswaReports,
     meta: {
       requiresAuth: true,
       role: "student",
     },
   },
+  {
+    path: "/siswa/profil",
+    name: "student-profil",
+    component: SiswaProfile,
+    meta: {
+      requiresAuth: true,
+      role: "student",
+    },
+  },
+  {
+    path: "/siswa/pelanggaran",
+    name: "student-violations",
+    component: SiswaViolations,
+    meta: {
+      requiresAuth: true,
+      role: "student",
+    },
+  },
+  {
+    path: "/siswa/pelanggaran/:id",
+    name: "student-violation-show",
+    component: SiswaViolationShow,
+    meta: {
+      requiresAuth: true,
+      role: "student",
+    },
+  },
+  {
+    path: "/siswa/prestasi",
+    name: "student-achievements",
+    component: SiswaAchievements,
+    meta: {
+      requiresAuth: true,
+      role: "student",
+    },
+  },
+  {
+    path: "/siswa/prestasi/:id",
+    name: "student-achievement-show",
+    component: SiswaAchievementShow,
+    meta: {
+      requiresAuth: true,
+      role: "student",
+    },
+  },
+  {
+    path: "/siswa/penanganan",
+    name: "student-intervention",
+    component: SiswaInterventions,
+    meta: {
+      requiresAuth: true,
+      role: "student",
+    },
+  },
+  {
+    path: "/siswa/penanganan/:id",
+    name: "student-intervention-show",
+    component: SiswaInterventionShow,
+    meta: {
+      requiresAuth: true,
+      role: "student",
+    },
+  }
 ];
 
 // router

@@ -32,15 +32,20 @@ Route::middleware('auth:sanctum')->group(function () {
     // general;
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::put('/profile', [ProfileController::class, 'update']);
-    Route::get('/notifications', [NotificationController::class,'index',]);
-    Route::patch('/notifications/{notification}/read', [NotificationController::class,'markAsRead',]);
-    Route::patch('/notifications/read-all', [NotificationController::class,'markAllAsRead',]);
-    Route::post('/logout', [AuthController::class,'logout',]);
+    Route::get('/notifications', [NotificationController::class, 'index',]);
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead',]);
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead',]);
+    Route::post('/logout', [AuthController::class, 'logout',]);
 
     // staff
     Route::prefix('staff')->middleware('role:staff')->group(function () {
         // dashboard
         Route::get('/dashboard', [StaffDashboardController::class, 'index',]);
+        // student filter options
+        Route::get(
+            '/students/filter-options',
+            [StudentController::class, 'filterOptions']
+        );
         // student
         Route::apiResource('students', StudentController::class);
         // violation categories

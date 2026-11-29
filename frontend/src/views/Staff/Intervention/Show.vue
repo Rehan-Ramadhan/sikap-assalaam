@@ -1,13 +1,11 @@
 <template>
   <AppLayout>
     <div class="page-container">
-      <!-- Back -->
       <button class="back-button" @click="goBack">
         <ArrowLeft :size="18" />
         Kembali
       </button>
 
-      <!-- Header -->
       <div class="page-header">
         <div>
           <h1>Detail Penanganan</h1>
@@ -96,9 +94,8 @@
           </div>
         </div>
 
-        <!-- Main Grid -->
+        <!-- Main Detail -->
         <div class="detail-grid">
-          <!-- Left -->
           <div class="detail-card">
             <div class="card-header">
               <div>
@@ -132,23 +129,17 @@
 
               <div class="detail-item">
                 <span>Threshold</span>
-                <strong>
-                  {{ intervention.threshold }}
-                </strong>
+                <strong>{{ intervention.threshold }}</strong>
               </div>
 
               <div class="detail-item">
                 <span>Tanggal Mulai</span>
-                <strong>
-                  {{ intervention.tanggalMulai || "-" }}
-                </strong>
+                <strong>{{ intervention.tanggalMulai }}</strong>
               </div>
 
               <div class="detail-item">
                 <span>Tanggal Selesai</span>
-                <strong>
-                  {{ intervention.tanggalSelesai || "-" }}
-                </strong>
+                <strong>{{ intervention.tanggalSelesai }}</strong>
               </div>
 
               <div class="detail-item">
@@ -160,43 +151,10 @@
                 </div>
               </div>
             </div>
-          </div>
-
-          <!-- Right -->
-          <div class="detail-card">
-            <div class="card-header">
-              <div>
-                <h3>Pelanggaran</h3>
-                <p>Pelanggaran yang memicu penanganan.</p>
-              </div>
-
-              <AlertTriangle :size="21" />
-            </div>
-
-            <div class="violation-card">
-              <div class="violation-icon">
-                <AlertTriangle :size="20" />
-              </div>
-
-              <div class="violation-content">
-                <strong>{{ intervention.pelanggaran }}</strong>
-
-                <div class="violation-meta">
-                  <span> {{ intervention.poin }} poin </span>
-
-                  <span>
-                    {{ intervention.tanggalPelanggaran || "-" }}
-                  </span>
-                </div>
-              </div>
-            </div>
 
             <div class="note-box">
               <span>Catatan Penanganan</span>
-
-              <p>
-                {{ intervention.catatan || "Belum ada catatan." }}
-              </p>
+              <p>{{ intervention.catatan || "Belum ada catatan." }}</p>
             </div>
           </div>
         </div>
@@ -215,7 +173,7 @@
           <div v-if="intervention.logs.length > 0" class="timeline">
             <div
               v-for="(log, index) in intervention.logs"
-              :key="log.id"
+              :key="log.id ?? index"
               class="timeline-item"
             >
               <div class="timeline-line">
@@ -233,23 +191,15 @@
               <div class="timeline-content">
                 <div class="timeline-top">
                   <div>
-                    <strong>
-                      {{ getStatusLabel(log.status) }}
-                    </strong>
-
-                    <span>
-                      {{ log.staff }}
-                    </span>
+                    <strong>{{ getStatusLabel(log.status) }}</strong>
+                    <span>{{ log.staff }}</span>
                   </div>
 
                   <time>{{ log.createdAt }}</time>
                 </div>
 
-                <p v-if="log.catatan">
-                  {{ log.catatan }}
-                </p>
-
-                <span v-else class="no-note"> Tidak ada catatan. </span>
+                <p v-if="log.catatan">{{ log.catatan }}</p>
+                <span v-else class="no-note">Tidak ada catatan.</span>
               </div>
             </div>
           </div>
@@ -277,7 +227,6 @@ import {
   GraduationCap,
   BookOpen,
   School,
-  AlertTriangle,
   History,
 } from "lucide-vue-next";
 
@@ -303,8 +252,13 @@ const fetchIntervention = async () => {
   intervention.value = null;
 
   try {
-    const response = await api.get(`/staff/interventions/${route.params.id}`);
+    const id = Number(route.params.id);
 
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new Error("ID penanganan pada URL tidak valid.");
+    }
+
+    const response = await api.get(`/staff/interventions/${id}`);
     const data = response?.data?.data;
 
     if (!data) {
@@ -321,6 +275,7 @@ const fetchIntervention = async () => {
     } else {
       error.value =
         err?.response?.data?.message ||
+        err?.message ||
         "Terjadi kesalahan saat mengambil detail penanganan.";
     }
   } finally {
@@ -335,18 +290,18 @@ const fetchIntervention = async () => {
 */
 
 const normalizeIntervention = (item) => {
-  const student = item?.student;
-  const user = student?.user;
+  const student = item?.student || {};
+  const user = student?.user || {};
 
-  const staff = item?.staff;
-  const staffUser = staff?.user;
+  const staff = item?.staff || {};
+  const staffUser = staff?.user || {};
 
-  const threshold = item?.threshold;
+  const threshold = item?.threshold || {};
 
   const logs = Array.isArray(item?.logs) ? item.logs : [];
 
   return {
-    id: item?.id,
+    id: Number(item?.id ?? route.params.id),
 
     siswa: {
       nama: user?.name || user?.nama || student?.name || student?.nama || "-",
@@ -357,37 +312,14 @@ const normalizeIntervention = (item) => {
 
       jurusan: student?.jurusan || "-",
 
-      kelas: student?.nomor_kelas || student?.kelas || "-",
+      kelas: student?.nomor_kelas ?? student?.kelas ?? "-",
     },
 
-    pelanggaran:
-      item?.pelanggaran ||
-      item?.violation?.category?.nama_pelanggaran ||
-      item?.studentViolation?.category?.nama_pelanggaran ||
-      item?.student_violation?.category?.nama_pelanggaran ||
-      "-",
-
-    poin:
-      item?.poin ??
-      item?.poin_tercatat ??
-      item?.studentViolation?.poin_tercatat ??
-      item?.student_violation?.poin_tercatat ??
-      0,
-
-    tanggalPelanggaran: formatDate(
-      item?.tanggal_pelanggaran ||
-        item?.studentViolation?.tanggal_kejadian ||
-        item?.student_violation?.tanggal_kejadian,
-    ),
-
-    tahap: item?.tahap || "-",
+    tahap: item?.tahap || threshold?.tahap || "-",
 
     status: item?.status || "-",
 
-    petugas:
-      staffUser?.name || staffUser?.nama || staff?.name || staff?.nama || "-",
-
-    jabatan: staff?.jabatan || staff?.position || "-",
+    poin: Number(item?.poin_saat_penanganan ?? 0),
 
     threshold:
       threshold?.poin != null
@@ -398,11 +330,16 @@ const normalizeIntervention = (item) => {
 
     tanggalSelesai: formatDate(item?.tanggal_selesai),
 
-    catatan: item?.catatan || null,
+    petugas:
+      staffUser?.name || staffUser?.nama || staff?.name || staff?.nama || "-",
+
+    jabatan: staff?.jabatan || staff?.position || "-",
+
+    catatan: item?.catatan || "",
 
     logs: logs.map((log) => {
-      const logStaff = log?.staff;
-      const logStaffUser = logStaff?.user;
+      const logStaff = log?.staff || {};
+      const logStaffUser = logStaff?.user || {};
 
       return {
         id: log?.id,
@@ -418,7 +355,7 @@ const normalizeIntervention = (item) => {
 
         createdAt: formatDateTime(log?.created_at),
 
-        catatan: log?.catatan || null,
+        catatan: log?.catatan || "",
       };
     }),
   };
@@ -426,7 +363,7 @@ const normalizeIntervention = (item) => {
 
 /*
 |--------------------------------------------------------------------------
-| Helper
+| Helpers
 |--------------------------------------------------------------------------
 */
 
@@ -435,6 +372,7 @@ const getInitial = (name) => {
 
   return name
     .split(" ")
+    .filter(Boolean)
     .map((word) => word.charAt(0))
     .slice(0, 2)
     .join("")
@@ -449,11 +387,11 @@ const getStageLabel = (stage) => {
     kepala_sekolah: "Kepala Sekolah",
   };
 
-  return labels[stage] || stage;
+  return labels[stage] || stage || "-";
 };
 
 const getStageClass = (stage) => {
-  return `stage-${stage}`;
+  return `stage-${stage || "default"}`;
 };
 
 const getStatusLabel = (status) => {
@@ -463,15 +401,15 @@ const getStatusLabel = (status) => {
     selesai: "Selesai",
   };
 
-  return labels[status] || status;
+  return labels[status] || status || "-";
 };
 
 const getStatusClass = (status) => {
-  return `status-${status}`;
+  return `status-${status || "default"}`;
 };
 
 const formatDate = (value) => {
-  if (!value) return null;
+  if (!value) return "-";
 
   const date = new Date(value);
 
@@ -515,7 +453,14 @@ const goBack = () => {
 };
 
 const goToEdit = () => {
-  router.push(`/staf/penanganan/${route.params.id}/edit`);
+  const id = Number(intervention.value?.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    window.alert("ID penanganan tidak valid.");
+    return;
+  }
+
+  router.push(`/staf/penanganan/${id}/edit`);
 };
 
 onMounted(fetchIntervention);
@@ -700,7 +645,7 @@ onMounted(fetchIntervention);
 
 .detail-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 20px;
   margin-bottom: 20px;
 }
@@ -1049,12 +994,6 @@ onMounted(fetchIntervention);
 
 .empty-logs span {
   font-size: 11px;
-}
-
-@media (max-width: 900px) {
-  .detail-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 640px) {

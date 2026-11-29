@@ -146,17 +146,40 @@
       <div class="navbar-divider"></div>
 
       <!-- USER -->
-      <div class="navbar-user">
-        <div class="user-avatar">
-          <User :size="18" />
-        </div>
+      <div class="navbar-user-wrapper">
+        <button
+          type="button"
+          class="navbar-user"
+          :class="{ active: userMenuOpen }"
+          @click="toggleUserMenu"
+        >
+          <div class="user-avatar">
+            <User :size="18" />
+          </div>
 
-        <div class="user-info">
-          <strong>{{ userName }}</strong>
-          <span>{{ positionLabel }}</span>
-        </div>
+          <div class="user-info">
+            <strong>{{ userName }}</strong>
+            <span>{{ positionLabel }}</span>
+          </div>
 
-        <ChevronDown class="user-chevron" :size="16" />
+          <ChevronDown
+            class="user-chevron"
+            :class="{ rotated: userMenuOpen }"
+            :size="16"
+          />
+        </button>
+
+        <!-- USER DROPDOWN -->
+        <div v-if="userMenuOpen" class="user-dropdown">
+          <router-link
+            :to="profileRoute"
+            class="user-dropdown-item"
+            @click="userMenuOpen = false"
+          >
+            <User :size="16" />
+            <span>Profil Saya</span>
+          </router-link>
+        </div>
       </div>
 
       <!-- LOGOUT -->
@@ -201,6 +224,14 @@ defineEmits(["logout"]);
 
 const user = getUser();
 const jabatan = getStaffPosition();
+
+const profileRoute = computed(() => {
+  if (user?.role === "student") {
+    return "/siswa/profil";
+  }
+
+  return "/staf/profil";
+});
 
 const positionNames = {
   wali_kelas: "Wali Kelas",
@@ -531,11 +562,25 @@ const formatNotificationTime = (date) => {
 |--------------------------------------------------------------------------
 */
 
+// USER DROPDOWN
+const userMenuOpen = ref(false);
+
+const toggleUserMenu = () => {
+  userMenuOpen.value = !userMenuOpen.value;
+};
+
+// CLICK OUTSIDE
 const handleClickOutside = (event) => {
   const notificationWrapper = document.querySelector(".notification-wrapper");
 
+  const userWrapper = document.querySelector(".navbar-user-wrapper");
+
   if (notificationWrapper && !notificationWrapper.contains(event.target)) {
     showNotifications.value = false;
+  }
+
+  if (userWrapper && !userWrapper.contains(event.target)) {
+    userMenuOpen.value = false;
   }
 };
 
@@ -1421,6 +1466,97 @@ onBeforeUnmount(() => {
 
     width: auto;
     max-width: none;
+  }
+}
+
+/* =========================
+   USER DROPDOWN
+========================= */
+
+.navbar-user-wrapper {
+  position: relative;
+}
+
+.navbar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  border: none;
+  background: transparent;
+
+  cursor: pointer;
+
+  text-align: left;
+}
+
+.navbar-user.active {
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
+.user-chevron {
+  transition: transform 0.2s ease;
+}
+
+.user-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+
+  z-index: 1000;
+
+  width: 190px;
+
+  padding: 6px;
+
+  background: white;
+
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+
+  animation: dropdown-enter 0.18s ease;
+}
+
+.user-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 11px 12px;
+
+  border-radius: 8px;
+
+  color: #475569;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  text-decoration: none;
+
+  transition: all 0.2s ease;
+}
+
+.user-dropdown-item:hover {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+@keyframes dropdown-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 </style>

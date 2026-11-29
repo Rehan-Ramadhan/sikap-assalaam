@@ -1,233 +1,239 @@
 <template>
-  <div class="profile-page">
-    <!-- HEADER -->
-    <div class="page-header">
-      <div>
-        <h1>Profil</h1>
-        <p>Kelola informasi akun dan profil kamu.</p>
+  <AppLayout>
+    <div class="profile-page">
+      <!-- HEADER -->
+      <div class="page-header">
+        <div>
+          <h1>Profil</h1>
+          <p>Kelola informasi akun dan profil kamu.</p>
+        </div>
       </div>
-    </div>
 
-    <!-- LOADING -->
-    <div v-if="loading" class="loading-state">
-      <div class="loading-spinner"></div>
-      <span>Memuat profil...</span>
-    </div>
+      <!-- LOADING -->
+      <div v-if="loading" class="loading-state">
+        <div class="loading-spinner"></div>
+        <span>Memuat profil...</span>
+      </div>
 
-    <!-- CONTENT -->
-    <div v-else class="profile-grid">
-      <!-- PROFILE CARD -->
-      <section class="profile-card profile-summary">
-        <div class="profile-cover"></div>
+      <!-- CONTENT -->
+      <div v-else class="profile-grid">
+        <!-- PROFILE CARD -->
+        <section class="profile-card profile-summary">
+          <div class="profile-cover"></div>
 
-        <div class="profile-summary-content">
-          <div class="profile-avatar">
-            <User :size="32" />
-          </div>
+          <div class="profile-summary-content">
+            <div class="profile-avatar">
+              <User :size="32" />
+            </div>
 
-          <div class="profile-name">
-            <h2>{{ profile.name || "Staf" }}</h2>
-            <span>{{ positionLabel }}</span>
-          </div>
+            <div class="profile-name">
+              <h2>{{ profile.name || "Staf" }}</h2>
+              <span>{{ positionLabel }}</span>
+            </div>
 
-          <div class="profile-meta">
-            <div class="meta-item">
-              <Mail :size="16" />
+            <div class="profile-meta">
+              <div class="meta-item">
+                <Mail :size="16" />
 
-              <div>
-                <span>Email</span>
-                <strong>{{ profile.email || "-" }}</strong>
+                <div>
+                  <span>Email</span>
+                  <strong>{{ profile.email || "-" }}</strong>
+                </div>
+              </div>
+
+              <div class="meta-item">
+                <ShieldCheck :size="16" />
+
+                <div>
+                  <span>Status</span>
+                  <strong>
+                    {{
+                      profile.role === "staff" ? "Staf" : profile.role || "-"
+                    }}
+                  </strong>
+                </div>
+              </div>
+
+              <div class="meta-item">
+                <UserRound :size="16" />
+
+                <div>
+                  <span>Jenis Kelamin</span>
+                  <strong>{{ genderLabel }}</strong>
+                </div>
               </div>
             </div>
-
-            <div class="meta-item">
-              <ShieldCheck :size="16" />
-
-              <div>
-                <span>Role</span>
-                <strong>
-                  {{ profile.role === "staff" ? "Staf" : profile.role || "-" }}
-                </strong>
-              </div>
-            </div>
-
-            <div class="meta-item">
-              <UserRound :size="16" />
-
-              <div>
-                <span>Jenis Kelamin</span>
-                <strong>{{ genderLabel }}</strong>
-              </div>
-            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- FORM CARD -->
-      <section class="profile-card profile-form-card">
-        <div class="card-header">
-          <div>
-            <h2>Informasi Profil</h2>
-            <p>Perbarui informasi akun kamu.</p>
-          </div>
-        </div>
-
-        <form class="profile-form" @submit.prevent="updateProfile">
-          <!-- NAME -->
-          <div class="form-group">
-            <label for="name"> Nama Lengkap </label>
-
-            <div class="input-wrapper">
-              <User :size="17" />
-
-              <input
-                id="name"
-                v-model="form.name"
-                type="text"
-                placeholder="Masukkan nama lengkap"
-                :disabled="saving"
-              />
+        <!-- FORM CARD -->
+        <section class="profile-card profile-form-card">
+          <div class="card-header">
+            <div>
+              <h2>Informasi Profil</h2>
+              <p>Perbarui informasi akun kamu.</p>
             </div>
           </div>
 
-          <!-- EMAIL -->
-          <div class="form-group">
-            <label for="email"> Email </label>
-
-            <div class="input-wrapper">
-              <Mail :size="17" />
-
-              <input
-                id="email"
-                v-model="form.email"
-                type="email"
-                placeholder="Masukkan email"
-                :disabled="saving"
-              />
-            </div>
-          </div>
-
-          <!-- GENDER -->
-          <div class="form-group">
-            <label for="jenis_kelamin"> Jenis Kelamin </label>
-
-            <div class="input-wrapper">
-              <Users :size="17" />
-
-              <select
-                id="jenis_kelamin"
-                v-model="form.jenis_kelamin"
-                :disabled="saving"
-              >
-                <option value="">Pilih jenis kelamin</option>
-
-                <option value="L">Laki-laki</option>
-
-                <option value="P">Perempuan</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- PASSWORD SECTION -->
-          <div class="password-section">
-            <div class="section-title">
-              <div>
-                <h3>Ubah Password</h3>
-                <p>Kosongkan jika tidak ingin mengubah password.</p>
-              </div>
-            </div>
-
-            <!-- PASSWORD -->
+          <form class="profile-form" @submit.prevent="updateProfile">
+            <!-- NAME -->
             <div class="form-group">
-              <label for="password"> Password Baru </label>
+              <label for="name"> Nama Lengkap </label>
 
               <div class="input-wrapper">
-                <Lock :size="17" />
+                <User :size="17" />
 
                 <input
-                  id="password"
-                  v-model="form.password"
-                  :type="showPassword ? 'text' : 'password'"
-                  placeholder="Masukkan password baru"
+                  id="name"
+                  v-model="form.name"
+                  type="text"
+                  placeholder="Masukkan nama lengkap"
                   :disabled="saving"
                 />
+              </div>
+            </div>
 
-                <button
-                  type="button"
-                  class="password-toggle"
-                  :title="
-                    showPassword ? 'Sembunyikan password' : 'Tampilkan password'
-                  "
-                  @click="showPassword = !showPassword"
+            <!-- EMAIL -->
+            <div class="form-group">
+              <label for="email"> Email </label>
+
+              <div class="input-wrapper">
+                <Mail :size="17" />
+
+                <input
+                  id="email"
+                  v-model="form.email"
+                  type="email"
+                  placeholder="Masukkan email"
+                  :disabled="saving"
+                />
+              </div>
+            </div>
+
+            <!-- GENDER -->
+            <div class="form-group">
+              <label for="jenis_kelamin"> Jenis Kelamin </label>
+
+              <div class="input-wrapper">
+                <Users :size="17" />
+
+                <select
+                  id="jenis_kelamin"
+                  v-model="form.jenis_kelamin"
+                  :disabled="saving"
                 >
-                  <EyeOff v-if="showPassword" :size="17" />
+                  <option value="">Pilih jenis kelamin</option>
 
-                  <Eye v-else :size="17" />
-                </button>
+                  <option value="L">Laki-laki</option>
+
+                  <option value="P">Perempuan</option>
+                </select>
               </div>
             </div>
 
-            <!-- PASSWORD CONFIRMATION -->
-            <div class="form-group">
-              <label for="password_confirmation"> Konfirmasi Password </label>
+            <!-- PASSWORD SECTION -->
+            <div class="password-section">
+              <div class="section-title">
+                <div>
+                  <h3>Ubah Password</h3>
+                  <p>Kosongkan jika tidak ingin mengubah password.</p>
+                </div>
+              </div>
 
-              <div class="input-wrapper">
-                <Lock :size="17" />
+              <!-- PASSWORD -->
+              <div class="form-group">
+                <label for="password"> Password Baru </label>
 
-                <input
-                  id="password_confirmation"
-                  v-model="form.password_confirmation"
-                  :type="showPassword ? 'text' : 'password'"
-                  placeholder="Konfirmasi password baru"
-                  :disabled="saving"
-                />
+                <div class="input-wrapper">
+                  <Lock :size="17" />
+
+                  <input
+                    id="password"
+                    v-model="form.password"
+                    :type="showPassword ? 'text' : 'password'"
+                    placeholder="Masukkan password baru"
+                    :disabled="saving"
+                  />
+
+                  <button
+                    type="button"
+                    class="password-toggle"
+                    :title="
+                      showPassword
+                        ? 'Sembunyikan password'
+                        : 'Tampilkan password'
+                    "
+                    @click="showPassword = !showPassword"
+                  >
+                    <EyeOff v-if="showPassword" :size="17" />
+
+                    <Eye v-else :size="17" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- PASSWORD CONFIRMATION -->
+              <div class="form-group">
+                <label for="password_confirmation"> Konfirmasi Password </label>
+
+                <div class="input-wrapper">
+                  <Lock :size="17" />
+
+                  <input
+                    id="password_confirmation"
+                    v-model="form.password_confirmation"
+                    :type="showPassword ? 'text' : 'password'"
+                    placeholder="Konfirmasi password baru"
+                    :disabled="saving"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- ERROR -->
-          <div v-if="errorMessage" class="alert alert-error">
-            <AlertCircle :size="17" />
-
-            <span>
-              {{ errorMessage }}
-            </span>
-          </div>
-
-          <!-- SUCCESS -->
-          <div v-if="successMessage" class="alert alert-success">
-            <CheckCircle :size="17" />
-
-            <span>
-              {{ successMessage }}
-            </span>
-          </div>
-
-          <!-- ACTION -->
-          <div class="form-actions">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              :disabled="saving"
-              @click="resetForm"
-            >
-              Batal
-            </button>
-
-            <button type="submit" class="btn btn-primary" :disabled="saving">
-              <Loader2 v-if="saving" class="spin" :size="17" />
-
-              <Save v-else :size="17" />
+            <!-- ERROR -->
+            <div v-if="errorMessage" class="alert alert-error">
+              <AlertCircle :size="17" />
 
               <span>
-                {{ saving ? "Menyimpan..." : "Simpan Perubahan" }}
+                {{ errorMessage }}
               </span>
-            </button>
-          </div>
-        </form>
-      </section>
+            </div>
+
+            <!-- SUCCESS -->
+            <div v-if="successMessage" class="alert alert-success">
+              <CheckCircle :size="17" />
+
+              <span>
+                {{ successMessage }}
+              </span>
+            </div>
+
+            <!-- ACTION -->
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                :disabled="saving"
+                @click="resetForm"
+              >
+                Batal
+              </button>
+
+              <button type="submit" class="btn btn-primary" :disabled="saving">
+                <Loader2 v-if="saving" class="spin" :size="17" />
+
+                <Save v-else :size="17" />
+
+                <span>
+                  {{ saving ? "Menyimpan..." : "Simpan Perubahan" }}
+                </span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup>
@@ -249,6 +255,7 @@ import {
 } from "lucide-vue-next";
 
 import api from "../../utils/api";
+import AppLayout from "../../layouts/AppLayout.vue";
 
 /*
 |--------------------------------------------------------------------------

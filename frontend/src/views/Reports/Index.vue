@@ -171,9 +171,7 @@
                   <option value="wali_kelas">Wali Kelas</option>
                   <option value="bk">BK</option>
                   <option value="kesiswaan">Kesiswaan</option>
-                  <option value="kepala_sekolah">
-                    Kepala Sekolah
-                  </option>
+                  <option value="kepala_sekolah">Kepala Sekolah</option>
                 </select>
               </div>
 
@@ -209,15 +207,10 @@
         </div>
 
         <!-- LOADING -->
-        <div v-if="loading" class="loading-state">
-          Memuat data laporan...
-        </div>
+        <div v-if="loading" class="loading-state">Memuat data laporan...</div>
 
         <!-- RINGKASAN SISWA -->
-        <div
-          v-else-if="activeTab === 'ringkasan'"
-          class="report-card"
-        >
+        <div v-else-if="activeTab === 'ringkasan'" class="report-card">
           <div class="card-header">
             <div>
               <h2>Ringkasan Siswa</h2>
@@ -243,10 +236,10 @@
 
               <tbody>
                 <tr
-                  v-for="(student, index) in studentsReport"
+                  v-for="(student, index) in paginatedStudentsReport"
                   :key="student.id"
                 >
-                  <td>{{ index + 1 }}</td>
+                  <td>{{ (currentPage - 1) * perPage + index + 1 }}</td>
 
                   <td>
                     <div class="student-cell">
@@ -283,20 +276,76 @@
                 </tr>
 
                 <tr v-if="studentsReport.length === 0">
-                  <td colspan="9" class="empty-state">
-                    Tidak ada data siswa.
-                  </td>
+                  <td colspan="9" class="empty-state">Tidak ada data siswa.</td>
                 </tr>
               </tbody>
             </table>
           </div>
+
+          <!-- PAGINATION -->
+          <div class="pagination-container">
+            <div class="pagination-info">
+              <span>
+                Menampilkan
+                <strong
+                  >{{ paginationData.from }}–{{ paginationData.to }}</strong
+                >
+                dari
+                <strong>{{ paginationData.total }}</strong>
+                data
+              </span>
+
+              <div class="per-page-selector">
+                <label>Tampilkan</label>
+
+                <select
+                  :value="perPage"
+                  @change="changePerPage($event.target.value)"
+                >
+                  <option :value="10">10</option>
+                  <option :value="15">15</option>
+                  <option :value="25">25</option>
+                </select>
+
+                <span>data</span>
+              </div>
+            </div>
+
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === 1"
+                @click="changePage(currentPage - 1)"
+              >
+                Sebelumnya
+              </button>
+
+              <button
+                v-for="page in paginationNumbers"
+                :key="page"
+                type="button"
+                class="pagination-button pagination-number"
+                :class="{ active: currentPage === page }"
+                @click="changePage(page)"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === paginationData.lastPage"
+                @click="changePage(currentPage + 1)"
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- PELANGGARAN -->
-        <div
-          v-else-if="activeTab === 'pelanggaran'"
-          class="report-card"
-        >
+        <div v-else-if="activeTab === 'pelanggaran'" class="report-card">
           <div class="card-header">
             <div>
               <h2>Laporan Pelanggaran</h2>
@@ -336,11 +385,8 @@
               </thead>
 
               <tbody>
-                <tr
-                  v-for="(item, index) in violations"
-                  :key="item.id"
-                >
-                  <td>{{ index + 1 }}</td>
+                <tr v-for="(item, index) in paginatedViolations" :key="item.id">
+                  <td>{{ (currentPage - 1) * perPage + index + 1 }}</td>
                   <td>{{ item.student }}</td>
                   <td>{{ item.violation }}</td>
 
@@ -367,13 +413,71 @@
               </tbody>
             </table>
           </div>
+
+          <!-- PAGINATION -->
+          <div class="pagination-container">
+            <div class="pagination-info">
+              <span>
+                Menampilkan
+                <strong
+                  >{{ paginationData.from }}–{{ paginationData.to }}</strong
+                >
+                dari
+                <strong>{{ paginationData.total }}</strong>
+                data
+              </span>
+
+              <div class="per-page-selector">
+                <label>Tampilkan</label>
+
+                <select
+                  :value="perPage"
+                  @change="changePerPage($event.target.value)"
+                >
+                  <option :value="10">10</option>
+                  <option :value="15">15</option>
+                  <option :value="25">25</option>
+                </select>
+
+                <span>data</span>
+              </div>
+            </div>
+
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === 1"
+                @click="changePage(currentPage - 1)"
+              >
+                Sebelumnya
+              </button>
+
+              <button
+                v-for="page in paginationNumbers"
+                :key="page"
+                type="button"
+                class="pagination-button pagination-number"
+                :class="{ active: currentPage === page }"
+                @click="changePage(page)"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === paginationData.lastPage"
+                @click="changePage(currentPage + 1)"
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- PRESTASI -->
-        <div
-          v-else-if="activeTab === 'prestasi'"
-          class="report-card"
-        >
+        <div v-else-if="activeTab === 'prestasi'" class="report-card">
           <div class="card-header">
             <div>
               <h2>Laporan Prestasi</h2>
@@ -415,10 +519,10 @@
 
               <tbody>
                 <tr
-                  v-for="(item, index) in achievements"
+                  v-for="(item, index) in paginatedAchievements"
                   :key="item.id"
                 >
-                  <td>{{ index + 1 }}</td>
+                  <td>{{ (currentPage - 1) * perPage + index + 1 }}</td>
                   <td>{{ item.student }}</td>
                   <td>{{ item.achievement }}</td>
                   <td>{{ item.level }}</td>
@@ -446,13 +550,71 @@
               </tbody>
             </table>
           </div>
+
+          <!-- PAGINATION -->
+          <div class="pagination-container">
+            <div class="pagination-info">
+              <span>
+                Menampilkan
+                <strong
+                  >{{ paginationData.from }}–{{ paginationData.to }}</strong
+                >
+                dari
+                <strong>{{ paginationData.total }}</strong>
+                data
+              </span>
+
+              <div class="per-page-selector">
+                <label>Tampilkan</label>
+
+                <select
+                  :value="perPage"
+                  @change="changePerPage($event.target.value)"
+                >
+                  <option :value="10">10</option>
+                  <option :value="15">15</option>
+                  <option :value="25">25</option>
+                </select>
+
+                <span>data</span>
+              </div>
+            </div>
+
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === 1"
+                @click="changePage(currentPage - 1)"
+              >
+                Sebelumnya
+              </button>
+
+              <button
+                v-for="page in paginationNumbers"
+                :key="page"
+                type="button"
+                class="pagination-button pagination-number"
+                :class="{ active: currentPage === page }"
+                @click="changePage(page)"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === paginationData.lastPage"
+                @click="changePage(currentPage + 1)"
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- PENANGANAN -->
-        <div
-          v-else-if="activeTab === 'penanganan'"
-          class="report-card"
-        >
+        <div v-else-if="activeTab === 'penanganan'" class="report-card">
           <div class="card-header">
             <div>
               <h2>Laporan Penanganan</h2>
@@ -493,10 +655,10 @@
 
               <tbody>
                 <tr
-                  v-for="(item, index) in interventions"
+                  v-for="(item, index) in paginatedInterventions"
                   :key="item.id"
                 >
-                  <td>{{ index + 1 }}</td>
+                  <td>{{ (currentPage - 1) * perPage + index + 1 }}</td>
                   <td>{{ item.student }}</td>
                   <td>{{ formatStage(item.stage) }}</td>
                   <td>{{ item.points }}</td>
@@ -518,6 +680,67 @@
               </tbody>
             </table>
           </div>
+
+          <!-- PAGINATION -->
+          <div class="pagination-container">
+            <div class="pagination-info">
+              <span>
+                Menampilkan
+                <strong
+                  >{{ paginationData.from }}–{{ paginationData.to }}</strong
+                >
+                dari
+                <strong>{{ paginationData.total }}</strong>
+                data
+              </span>
+
+              <div class="per-page-selector">
+                <label>Tampilkan</label>
+
+                <select
+                  :value="perPage"
+                  @change="changePerPage($event.target.value)"
+                >
+                  <option :value="10">10</option>
+                  <option :value="15">15</option>
+                  <option :value="25">25</option>
+                </select>
+
+                <span>data</span>
+              </div>
+            </div>
+
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === 1"
+                @click="changePage(currentPage - 1)"
+              >
+                Sebelumnya
+              </button>
+
+              <button
+                v-for="page in paginationNumbers"
+                :key="page"
+                type="button"
+                class="pagination-button pagination-number"
+                :class="{ active: currentPage === page }"
+                @click="changePage(page)"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === paginationData.lastPage"
+                @click="changePage(currentPage + 1)"
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
         </div>
       </template>
 
@@ -526,9 +749,7 @@
         <div class="student-report-info">
           <div>
             <h2>Ringkasan Saya</h2>
-            <p>
-              Berikut data pelanggaran, prestasi, dan penanganan Anda.
-            </p>
+            <p>Berikut data pelanggaran, prestasi, dan penanganan Anda.</p>
           </div>
         </div>
 
@@ -562,15 +783,10 @@
         </div>
 
         <!-- LOADING SISWA -->
-        <div v-if="loading" class="loading-state">
-          Memuat data laporan...
-        </div>
+        <div v-if="loading" class="loading-state">Memuat data laporan...</div>
 
         <!-- STUDENT PELANGGARAN -->
-        <div
-          v-else-if="activeStudentTab === 'pelanggaran'"
-          class="report-card"
-        >
+        <div v-else-if="activeStudentTab === 'pelanggaran'" class="report-card">
           <div class="card-header">
             <div>
               <h2>Pelanggaran Saya</h2>
@@ -610,10 +826,10 @@
 
               <tbody>
                 <tr
-                  v-for="(item, index) in studentViolations"
+                  v-for="(item, index) in paginatedStudentViolations"
                   :key="item.id"
                 >
-                  <td>{{ index + 1 }}</td>
+                  <td>{{ (currentPage - 1) * perPage + index + 1 }}</td>
                   <td>{{ item.violation }}</td>
 
                   <td>
@@ -639,13 +855,71 @@
               </tbody>
             </table>
           </div>
+
+          <!-- PAGINATION -->
+          <div class="pagination-container">
+            <div class="pagination-info">
+              <span>
+                Menampilkan
+                <strong
+                  >{{ paginationData.from }}–{{ paginationData.to }}</strong
+                >
+                dari
+                <strong>{{ paginationData.total }}</strong>
+                data
+              </span>
+
+              <div class="per-page-selector">
+                <label>Tampilkan</label>
+
+                <select
+                  :value="perPage"
+                  @change="changePerPage($event.target.value)"
+                >
+                  <option :value="10">10</option>
+                  <option :value="15">15</option>
+                  <option :value="25">25</option>
+                </select>
+
+                <span>data</span>
+              </div>
+            </div>
+
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === 1"
+                @click="changePage(currentPage - 1)"
+              >
+                Sebelumnya
+              </button>
+
+              <button
+                v-for="page in paginationNumbers"
+                :key="page"
+                type="button"
+                class="pagination-button pagination-number"
+                :class="{ active: currentPage === page }"
+                @click="changePage(page)"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === paginationData.lastPage"
+                @click="changePage(currentPage + 1)"
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- STUDENT PRESTASI -->
-        <div
-          v-else-if="activeStudentTab === 'prestasi'"
-          class="report-card"
-        >
+        <div v-else-if="activeStudentTab === 'prestasi'" class="report-card">
           <div class="card-header">
             <div>
               <h2>Prestasi Saya</h2>
@@ -686,10 +960,10 @@
 
               <tbody>
                 <tr
-                  v-for="(item, index) in studentAchievements"
+                  v-for="(item, index) in paginatedStudentAchievements"
                   :key="item.id"
                 >
-                  <td>{{ index + 1 }}</td>
+                  <td>{{ (currentPage - 1) * perPage + index + 1 }}</td>
                   <td>{{ item.achievement }}</td>
                   <td>{{ item.level }}</td>
 
@@ -716,13 +990,71 @@
               </tbody>
             </table>
           </div>
+
+          <!-- PAGINATION -->
+          <div class="pagination-container">
+            <div class="pagination-info">
+              <span>
+                Menampilkan
+                <strong
+                  >{{ paginationData.from }}–{{ paginationData.to }}</strong
+                >
+                dari
+                <strong>{{ paginationData.total }}</strong>
+                data
+              </span>
+
+              <div class="per-page-selector">
+                <label>Tampilkan</label>
+
+                <select
+                  :value="perPage"
+                  @change="changePerPage($event.target.value)"
+                >
+                  <option :value="10">10</option>
+                  <option :value="15">15</option>
+                  <option :value="25">25</option>
+                </select>
+
+                <span>data</span>
+              </div>
+            </div>
+
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === 1"
+                @click="changePage(currentPage - 1)"
+              >
+                Sebelumnya
+              </button>
+
+              <button
+                v-for="page in paginationNumbers"
+                :key="page"
+                type="button"
+                class="pagination-button pagination-number"
+                :class="{ active: currentPage === page }"
+                @click="changePage(page)"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === paginationData.lastPage"
+                @click="changePage(currentPage + 1)"
+              >
+                Selanjutnya
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- STUDENT PENANGANAN -->
-        <div
-          v-else-if="activeStudentTab === 'penanganan'"
-          class="report-card"
-        >
+        <div v-else-if="activeStudentTab === 'penanganan'" class="report-card">
           <div class="card-header">
             <div>
               <h2>Penanganan Saya</h2>
@@ -762,10 +1094,10 @@
 
               <tbody>
                 <tr
-                  v-for="(item, index) in studentInterventions"
+                  v-for="(item, index) in paginatedStudentInterventions"
                   :key="item.id"
                 >
-                  <td>{{ index + 1 }}</td>
+                  <td>{{ (currentPage - 1) * perPage + index + 1 }}</td>
                   <td>{{ formatStage(item.stage) }}</td>
                   <td>{{ item.points }}</td>
 
@@ -785,6 +1117,67 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <!-- PAGINATION -->
+          <div class="pagination-container">
+            <div class="pagination-info">
+              <span>
+                Menampilkan
+                <strong
+                  >{{ paginationData.from }}–{{ paginationData.to }}</strong
+                >
+                dari
+                <strong>{{ paginationData.total }}</strong>
+                data
+              </span>
+
+              <div class="per-page-selector">
+                <label>Tampilkan</label>
+
+                <select
+                  :value="perPage"
+                  @change="changePerPage($event.target.value)"
+                >
+                  <option :value="10">10</option>
+                  <option :value="15">15</option>
+                  <option :value="25">25</option>
+                </select>
+
+                <span>data</span>
+              </div>
+            </div>
+
+            <div class="pagination-controls">
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === 1"
+                @click="changePage(currentPage - 1)"
+              >
+                Sebelumnya
+              </button>
+
+              <button
+                v-for="page in paginationNumbers"
+                :key="page"
+                type="button"
+                class="pagination-button pagination-number"
+                :class="{ active: currentPage === page }"
+                @click="changePage(page)"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                type="button"
+                class="pagination-button"
+                :disabled="currentPage === paginationData.lastPage"
+                @click="changePage(currentPage + 1)"
+              >
+                Selanjutnya
+              </button>
+            </div>
           </div>
         </div>
       </template>
@@ -821,6 +1214,10 @@ const filters = ref({
   tanggalSelesai: "",
 });
 
+// ========================================
+// DATA
+// ========================================
+
 const students = ref([]);
 const studentsReport = ref([]);
 const violations = ref([]);
@@ -831,9 +1228,184 @@ const studentViolations = ref([]);
 const studentAchievements = ref([]);
 const studentInterventions = ref([]);
 
+// ========================================
+// PAGINATION
+// ========================================
+
+const perPage = ref(10);
+
+const pagination = ref({
+  staffRingkasan: 1,
+  staffPelanggaran: 1,
+  staffPrestasi: 1,
+  staffPenanganan: 1,
+  studentPelanggaran: 1,
+  studentPrestasi: 1,
+  studentPenanganan: 1,
+});
+
+const getPaginationKey = () => {
+  if (isStaff.value) {
+    const keys = {
+      ringkasan: "staffRingkasan",
+      pelanggaran: "staffPelanggaran",
+      prestasi: "staffPrestasi",
+      penanganan: "staffPenanganan",
+    };
+
+    return keys[activeTab.value];
+  }
+
+  if (isStudent.value) {
+    const keys = {
+      pelanggaran: "studentPelanggaran",
+      prestasi: "studentPrestasi",
+      penanganan: "studentPenanganan",
+    };
+
+    return keys[activeStudentTab.value];
+  }
+
+  return null;
+};
+
+const currentPage = computed({
+  get() {
+    const key = getPaginationKey();
+    return key ? pagination.value[key] : 1;
+  },
+  set(value) {
+    const key = getPaginationKey();
+
+    if (key) {
+      pagination.value[key] = value;
+    }
+  },
+});
+
+const getPaginationData = (data) => {
+  const total = data.length;
+  const lastPage = Math.max(1, Math.ceil(total / perPage.value));
+
+  const page = Math.min(currentPage.value, lastPage);
+
+  if (page !== currentPage.value) {
+    currentPage.value = page;
+  }
+
+  const start = (page - 1) * perPage.value;
+
+  return {
+    data: data.slice(start, start + perPage.value),
+    total,
+    currentPage: page,
+    lastPage,
+    from: total === 0 ? 0 : start + 1,
+    to: Math.min(start + perPage.value, total),
+  };
+};
+
+const paginationNumbers = computed(() => {
+  const lastPage = paginationData.value.lastPage;
+  const page = currentPage.value;
+
+  let start = Math.max(1, page - 2);
+  let end = Math.min(lastPage, start + 4);
+
+  if (end - start < 4) {
+    start = Math.max(1, end - 4);
+  }
+
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+});
+
+const activeData = computed(() => {
+  if (isStaff.value) {
+    const data = {
+      ringkasan: studentsReport.value,
+      pelanggaran: violations.value,
+      prestasi: achievements.value,
+      penanganan: interventions.value,
+    };
+
+    return data[activeTab.value] ?? [];
+  }
+
+  if (isStudent.value) {
+    const data = {
+      pelanggaran: studentViolations.value,
+      prestasi: studentAchievements.value,
+      penanganan: studentInterventions.value,
+    };
+
+    return data[activeStudentTab.value] ?? [];
+  }
+
+  return [];
+});
+
+const paginationData = computed(() => {
+  return getPaginationData(activeData.value);
+});
+
+const paginatedStudentsReport = computed(
+  () => getPaginationData(studentsReport.value).data,
+);
+
+const paginatedViolations = computed(
+  () => getPaginationData(violations.value).data,
+);
+
+const paginatedAchievements = computed(
+  () => getPaginationData(achievements.value).data,
+);
+
+const paginatedInterventions = computed(
+  () => getPaginationData(interventions.value).data,
+);
+
+const paginatedStudentViolations = computed(
+  () => getPaginationData(studentViolations.value).data,
+);
+
+const paginatedStudentAchievements = computed(
+  () => getPaginationData(studentAchievements.value).data,
+);
+
+const paginatedStudentInterventions = computed(
+  () => getPaginationData(studentInterventions.value).data,
+);
+
+const changePage = (page) => {
+  if (page < 1 || page > paginationData.value.lastPage) {
+    return;
+  }
+
+  currentPage.value = page;
+};
+
+const changePerPage = (value) => {
+  perPage.value = Number(value);
+  currentPage.value = 1;
+};
+
+const resetPagination = () => {
+  Object.keys(pagination.value).forEach((key) => {
+    pagination.value[key] = 1;
+  });
+};
+
+// ========================================
+// RESPONSE HANDLER
+// ========================================
+
 const getResponseData = (response) => {
   return response?.data?.data ?? response?.data ?? [];
 };
+
+// ========================================
+// NORMALIZE DATA
+// ========================================
 
 const normalizeStudent = (student) => {
   return {
@@ -851,6 +1423,17 @@ const normalizeStudent = (student) => {
           Number(student.violation_points ?? 0),
     ),
   };
+};
+
+const formatDate = (date) => {
+  if (!date || date === "-") return "-";
+
+  const dateOnly = String(date).split("T")[0];
+  const [year, month, day] = dateOnly.split("-");
+
+  if (!year || !month || !day) return date;
+
+  return `${day}-${month}-${year}`;
 };
 
 const normalizeViolation = (item) => {
@@ -872,7 +1455,7 @@ const normalizeViolation = (item) => {
 
     points: Number(item.poin_tercatat ?? item.point ?? item.poin ?? 0),
 
-    date: item.tanggal_kejadian ?? item.date ?? "-",
+    date: formatDate(item.tanggal_kejadian ?? item.date),
 
     status: item.status ?? "-",
 
@@ -905,7 +1488,7 @@ const normalizeAchievement = (item) => {
 
     points: Number(item.poin_tercatat ?? item.point ?? item.poin ?? 0),
 
-    date: item.tanggal_prestasi ?? item.date ?? "-",
+    date: formatDate(item.tanggal_prestasi ?? item.date),
 
     status: item.status ?? "-",
 
@@ -930,13 +1513,11 @@ const normalizeIntervention = (item) => {
 
     stage: item.tahap ?? "-",
 
-    points: Number(
-      item.poin_saat_penanganan ?? item.point ?? item.poin ?? 0,
-    ),
+    points: Number(item.poin_saat_penanganan ?? item.point ?? item.poin ?? 0),
 
     status: item.status ?? "-",
 
-    date: item.tanggal_mulai ?? item.date ?? "-",
+    date: formatDate(item.tanggal_mulai ?? item.date),
 
     tingkat: String(item.student?.tingkat ?? ""),
 
@@ -945,6 +1526,10 @@ const normalizeIntervention = (item) => {
     nomorKelas: item.student?.nomor_kelas ?? "",
   };
 };
+
+// ========================================
+// FILTER
+// ========================================
 
 const buildFilters = () => {
   const params = {};
@@ -984,6 +1569,10 @@ const buildFilters = () => {
   return params;
 };
 
+// ========================================
+// LOAD STUDENTS
+// ========================================
+
 const loadStudents = async () => {
   try {
     const response = await api.get("/staff/students", {
@@ -994,15 +1583,17 @@ const loadStudents = async () => {
 
     const data = getResponseData(response);
 
-    const studentsData = Array.isArray(data)
-      ? data
-      : (data?.data ?? []);
+    const studentsData = Array.isArray(data) ? data : (data?.data ?? []);
 
     students.value = studentsData.map(normalizeStudent);
   } catch (error) {
     console.error("Gagal memuat siswa:", error);
   }
 };
+
+// ========================================
+// STAFF REPORT
+// ========================================
 
 const loadStaffStudentReport = async () => {
   const response = await api.get("/staff/reports/students", {
@@ -1011,9 +1602,7 @@ const loadStaffStudentReport = async () => {
 
   const data = getResponseData(response);
 
-  studentsReport.value = Array.isArray(data)
-    ? data.map(normalizeStudent)
-    : [];
+  studentsReport.value = Array.isArray(data) ? data.map(normalizeStudent) : [];
 };
 
 const loadViolations = async () => {
@@ -1023,9 +1612,7 @@ const loadViolations = async () => {
 
   const data = getResponseData(response);
 
-  const violationsData = Array.isArray(data)
-    ? data
-    : (data?.data ?? []);
+  const violationsData = Array.isArray(data) ? data : (data?.data ?? []);
 
   violations.value = violationsData.map(normalizeViolation);
 };
@@ -1037,9 +1624,7 @@ const loadAchievements = async () => {
 
   const data = getResponseData(response);
 
-  const achievementsData = Array.isArray(data)
-    ? data
-    : (data?.data ?? []);
+  const achievementsData = Array.isArray(data) ? data : (data?.data ?? []);
 
   achievements.value = achievementsData.map(normalizeAchievement);
 };
@@ -1051,9 +1636,7 @@ const loadInterventions = async () => {
 
   const data = getResponseData(response);
 
-  const interventionsData = Array.isArray(data)
-    ? data
-    : (data?.data ?? []);
+  const interventionsData = Array.isArray(data) ? data : (data?.data ?? []);
 
   interventions.value = interventionsData.map(normalizeIntervention);
 };
@@ -1082,21 +1665,22 @@ const loadStaffReport = async () => {
     console.error("Gagal memuat laporan:", error);
 
     errorMessage.value =
-      error?.response?.data?.message ??
-      "Gagal memuat data laporan.";
+      error?.response?.data?.message ?? "Gagal memuat data laporan.";
   } finally {
     loading.value = false;
   }
 };
+
+// ========================================
+// STUDENT REPORT
+// ========================================
 
 const loadStudentViolations = async () => {
   const response = await api.get("/student/violations");
 
   const data = getResponseData(response);
 
-  const violationsData = Array.isArray(data)
-    ? data
-    : (data?.data ?? []);
+  const violationsData = Array.isArray(data) ? data : (data?.data ?? []);
 
   studentViolations.value = violationsData.map(normalizeViolation);
 };
@@ -1106,12 +1690,9 @@ const loadStudentAchievements = async () => {
 
   const data = getResponseData(response);
 
-  const achievementsData = Array.isArray(data)
-    ? data
-    : (data?.data ?? []);
+  const achievementsData = Array.isArray(data) ? data : (data?.data ?? []);
 
-  studentAchievements.value =
-    achievementsData.map(normalizeAchievement);
+  studentAchievements.value = achievementsData.map(normalizeAchievement);
 };
 
 const loadStudentInterventions = async () => {
@@ -1119,12 +1700,9 @@ const loadStudentInterventions = async () => {
 
   const data = getResponseData(response);
 
-  const interventionsData = Array.isArray(data)
-    ? data
-    : (data?.data ?? []);
+  const interventionsData = Array.isArray(data) ? data : (data?.data ?? []);
 
-  studentInterventions.value =
-    interventionsData.map(normalizeIntervention);
+  studentInterventions.value = interventionsData.map(normalizeIntervention);
 };
 
 const loadStudentReport = async () => {
@@ -1147,15 +1725,19 @@ const loadStudentReport = async () => {
     console.error("Gagal memuat laporan siswa:", error);
 
     errorMessage.value =
-      error?.response?.data?.message ??
-      "Gagal memuat data laporan.";
+      error?.response?.data?.message ?? "Gagal memuat data laporan.";
   } finally {
     loading.value = false;
   }
 };
 
+// ========================================
+// TAB
+// ========================================
+
 const changeTab = async (tab) => {
   activeTab.value = tab;
+  currentPage.value = 1;
 
   if (isStaff.value) {
     await loadStaffReport();
@@ -1164,11 +1746,16 @@ const changeTab = async (tab) => {
 
 const changeStudentTab = async (tab) => {
   activeStudentTab.value = tab;
+  currentPage.value = 1;
 
   if (isStudent.value) {
     await loadStudentReport();
   }
 };
+
+// ========================================
+// RESET FILTER
+// ========================================
 
 const resetFilter = async () => {
   filters.value = {
@@ -1182,10 +1769,16 @@ const resetFilter = async () => {
     tanggalSelesai: "",
   };
 
+  resetPagination();
+
   if (isStaff.value) {
     await loadStaffReport();
   }
 };
+
+// ========================================
+// FORMAT
+// ========================================
 
 const getInitial = (name) => {
   if (!name) return "?";
@@ -1219,6 +1812,10 @@ const formatStage = (stage) => {
   return stages[stage] ?? formatStatus(stage);
 };
 
+// ========================================
+// EXPORT
+// ========================================
+
 const getExportEndpoint = (type, format) => {
   if (isStaff.value) {
     return `/staff/reports/${type}/${format}`;
@@ -1234,9 +1831,7 @@ const getExportFilename = (type, format) => {
     interventions: "laporan-intervention",
   };
 
-  return `${names[type] ?? "laporan"}.${
-    format === "excel" ? "xlsx" : "pdf"
-  }`;
+  return `${names[type] ?? "laporan"}.${format === "excel" ? "xlsx" : "pdf"}`;
 };
 
 const exportReport = async (type, format) => {
@@ -1244,13 +1839,10 @@ const exportReport = async (type, format) => {
   errorMessage.value = "";
 
   try {
-    const response = await api.get(
-      getExportEndpoint(type, format),
-      {
-        params: isStaff.value ? buildFilters() : {},
-        responseType: "blob",
-      },
-    );
+    const response = await api.get(getExportEndpoint(type, format), {
+      params: isStaff.value ? buildFilters() : {},
+      responseType: "blob",
+    });
 
     const blob = new Blob([response.data], {
       type:
@@ -1275,12 +1867,15 @@ const exportReport = async (type, format) => {
     console.error("Gagal export laporan:", error);
 
     errorMessage.value =
-      error?.response?.data?.message ??
-      "Gagal mengexport laporan.";
+      error?.response?.data?.message ?? "Gagal mengexport laporan.";
   } finally {
     exporting.value = false;
   }
 };
+
+// ========================================
+// WATCH FILTER
+// ========================================
 
 watch(
   () => [
@@ -1295,17 +1890,19 @@ watch(
   ],
   async () => {
     if (isStaff.value) {
+      resetPagination();
       await loadStaffReport();
     }
   },
 );
 
+// ========================================
+// MOUNTED
+// ========================================
+
 onMounted(async () => {
   if (isStaff.value) {
-    await Promise.all([
-      loadStudents(),
-      loadStaffReport(),
-    ]);
+    await Promise.all([loadStudents(), loadStaffReport()]);
   }
 
   if (isStudent.value) {
@@ -1354,6 +1951,7 @@ onMounted(async () => {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: 0.2s;
 }
 
 .report-tabs button:hover {
@@ -1576,6 +2174,89 @@ tbody tr:hover {
   color: #94a3b8;
 }
 
+/* PAGINATION */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.pagination-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.pagination-info strong {
+  color: #334155;
+  font-weight: 600;
+}
+
+.per-page-selector {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.per-page-selector select {
+  padding: 6px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #334155;
+  outline: none;
+  cursor: pointer;
+}
+
+.per-page-selector select:focus {
+  border-color: #2563eb;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pagination-button {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.pagination-button:hover:not(:disabled):not(.active) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.pagination-button.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.pagination-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .loading-state {
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -1628,6 +2309,27 @@ tbody tr:hover {
 
   .report-tabs {
     margin-bottom: 16px;
+  }
+
+  .pagination-container {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 15px;
+  }
+
+  .pagination-info {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pagination-controls {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .pagination-button {
+    min-width: 32px;
   }
 }
 </style>

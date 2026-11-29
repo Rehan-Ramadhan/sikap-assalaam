@@ -21,7 +21,7 @@
         <!-- Header -->
         <div class="page-header">
           <div>
-            <button class="back-btn" @click="goBack">
+            <button type="button" class="back-btn" @click="goBack">
               <ArrowLeft :size="18" />
               Kembali
             </button>
@@ -32,7 +32,7 @@
               </div>
 
               <div>
-                <span class="section-label"> PROFIL SISWA </span>
+                <span class="section-label">PROFIL SISWA</span>
 
                 <h1>{{ student.nama }}</h1>
 
@@ -41,10 +41,31 @@
             </div>
           </div>
 
-          <button v-if="student.id" class="btn btn-primary" @click="goToEdit">
-            <Pencil :size="17" />
-            Edit Data
-          </button>
+          <div v-if="student.id" class="header-actions">
+            <button type="button" class="btn btn-primary" @click="goToEdit">
+              <Pencil :size="17" />
+              Edit Data
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-danger"
+              :disabled="deleting"
+              @click="deleteStudent"
+            >
+              <LoaderCircle v-if="deleting" :size="17" class="loading-icon" />
+
+              <Trash2 v-else :size="17" />
+
+              {{ deleting ? "Menghapus..." : "Hapus Data" }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Delete Error -->
+        <div v-if="deleteError" class="action-error">
+          <CircleAlert :size="17" />
+          {{ deleteError }}
         </div>
 
         <!-- Status -->
@@ -169,6 +190,7 @@ import { useRoute, useRouter } from "vue-router";
 import {
   ArrowLeft,
   Pencil,
+  Trash2,
   UserRound,
   GraduationCap,
   Mail,
@@ -183,7 +205,10 @@ const route = useRoute();
 const router = useRouter();
 
 const loading = ref(true);
+const deleting = ref(false);
+
 const errorMessage = ref("");
+const deleteError = ref("");
 
 const student = ref({
   id: null,
@@ -197,6 +222,10 @@ const student = ref({
   status: "-",
   email: "-",
 });
+
+/* =========================
+   NORMALIZATION
+========================= */
 
 const normalizeGender = (gender) => {
   if (!gender) return "-";
@@ -251,6 +280,10 @@ const normalizeStudent = (data) => {
   };
 };
 
+/* =========================
+   FETCH STUDENT
+========================= */
+
 const fetchStudent = async () => {
   loading.value = true;
   errorMessage.value = "";
@@ -258,7 +291,15 @@ const fetchStudent = async () => {
   try {
     const response = await api.get(`/staff/students/${route.params.id}`);
 
-    const data = response.data?.data ?? response.data?.student ?? response.data;
+    const data =
+      response.data?.data?.data ??
+      response.data?.data ??
+      response.data?.student ??
+      response.data;
+
+    if (!data || !data.id) {
+      throw new Error("Data siswa tidak ditemukan.");
+    }
 
     student.value = normalizeStudent(data);
   } catch (error) {
@@ -266,13 +307,49 @@ const fetchStudent = async () => {
 
     errorMessage.value =
       error.response?.data?.message ||
+      error.message ||
       "Data siswa tidak ditemukan atau gagal diambil dari server Laravel.";
   } finally {
     loading.value = false;
   }
 };
 
-onMounted(fetchStudent);
+/* =========================
+   DELETE STUDENT
+========================= */
+
+const deleteStudent = async () => {
+  if (!student.value.id || deleting.value) return;
+
+  const confirmed = window.confirm(
+    `Apakah Anda yakin ingin menghapus data siswa ${student.value.nama} dengan NIS ${student.value.nis}?\n\nTindakan ini tidak dapat dibatalkan.`,
+  );
+
+  if (!confirmed) return;
+
+  deleting.value = true;
+  deleteError.value = "";
+
+  try {
+    await api.delete(`/staff/students/${student.value.id}`);
+
+    window.alert("Data siswa berhasil dihapus.");
+
+    router.push("/staf/siswa");
+  } catch (error) {
+    console.error("Gagal menghapus data siswa:", error);
+
+    deleteError.value =
+      error.response?.data?.message ||
+      "Gagal menghapus data siswa. Silakan coba kembali.";
+  } finally {
+    deleting.value = false;
+  }
+};
+
+/* =========================
+   NAVIGATION
+========================= */
 
 const goBack = () => {
   router.push("/staf/siswa");
@@ -283,6 +360,10 @@ const goToEdit = () => {
 
   router.push(`/staf/siswa/${student.value.id}/edit`);
 };
+
+/* =========================
+   HELPERS
+========================= */
 
 const getInitial = (name) => {
   if (!name || name === "-") {
@@ -313,6 +394,8 @@ const getStatusClass = (status) => {
 
   return "";
 };
+
+onMounted(fetchStudent);
 </script>
 
 <style scoped>
@@ -451,6 +534,43 @@ const getStatusClass = (status) => {
 
 .btn-primary:hover {
   background: #1d4ed8;
+}
+
+/* HEADER ACTIONS */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* DELETE BUTTON */
+.btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* RESPONSIVE */
+@media (max-width: 800px) {
+  .header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .header-actions .btn {
+    flex: 1;
+    width: auto;
+  }
 }
 
 .status-card {
@@ -692,5 +812,19 @@ const getStatusClass = (status) => {
   .error-state {
     align-items: flex-start;
   }
+}
+.btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
+.btn-danger:disabled {
+  background: #fca5a5;
+  color: #ffffff;
+  cursor: not-allowed;
 }
 </style>

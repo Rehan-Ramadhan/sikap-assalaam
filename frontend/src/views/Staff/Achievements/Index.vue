@@ -8,11 +8,6 @@
       </div>
 
       <div class="header-actions">
-        <button class="btn btn-secondary" @click="goCategories">
-          <FolderOpen :size="17" />
-          <span>Kategori Prestasi</span>
-        </button>
-
         <button class="btn btn-primary" @click="goCreate">
           <Plus :size="17" />
           <span>Catat Prestasi</span>

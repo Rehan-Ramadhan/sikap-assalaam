@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class StudentViolationController extends Controller
 {
+
     public function index(Request $request)
     {
         $query = StudentViolation::with([
@@ -25,6 +26,24 @@ class StudentViolationController extends Controller
 
         if ($request->filled('student_id')) {
             $query->where('student_id', $request->student_id);
+        }
+
+        if ($request->filled('tingkat')) {
+            $query->whereHas('student', function ($student) use ($request) {
+                $student->where('tingkat', $request->tingkat);
+            });
+        }
+
+        if ($request->filled('jurusan')) {
+            $query->whereHas('student', function ($student) use ($request) {
+                $student->where('jurusan', $request->jurusan);
+            });
+        }
+
+        if ($request->filled('nomor_kelas')) {
+            $query->whereHas('student', function ($student) use ($request) {
+                $student->where('nomor_kelas', $request->nomor_kelas);
+            });
         }
 
         if ($request->filled('category_id')) {

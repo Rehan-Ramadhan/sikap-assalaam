@@ -55,6 +55,7 @@
                 id="kategori"
                 v-model="form.kategori"
                 :class="{ invalid: errors.kategori }"
+                @change="handleCategoryChange"
               >
                 <option value="" disabled>pilih tingkat</option>
                 <option value="ringan">ringan</option>
@@ -74,10 +75,24 @@
                 id="poin"
                 v-model.number="form.poin"
                 type="number"
-                min="1"
-                placeholder="contoh: 5"
+                :min="pointRange.min"
+                :max="pointRange.max"
+                :disabled="!form.kategori"
+                :placeholder="
+                  form.kategori
+                    ? `${pointRange.min} - ${pointRange.max}`
+                    : 'pilih tingkat terlebih dahulu'
+                "
                 :class="{ invalid: errors.poin }"
+                @input="errors.poin = ''"
               />
+
+              <small v-if="form.kategori" class="hint">
+                rentang poin {{ form.kategori }}: {{ pointRange.min }}–{{
+                  pointRange.max
+                }}
+                poin
+              </small>
 
               <small v-if="errors.poin">
                 {{ errors.poin }}
@@ -131,6 +146,7 @@
           <button type="submit" class="primary-button" :disabled="submitting">
             <LoaderCircle v-if="submitting" class="spin" :size="18" />
             <Save v-else :size="18" />
+
             {{ submitting ? "menyimpan..." : "simpan kategori" }}
           </button>
         </div>
@@ -140,15 +156,20 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { AlertCircle, ArrowLeft, LoaderCircle, Save } from "lucide-vue-next";
 
 import api from "../../../../utils/api";
-
 import AppLayout from "../../../../layouts/AppLayout.vue";
 
 const router = useRouter();
+
+const pointRanges = {
+  ringan: { min: 1, max: 10 },
+  sedang: { min: 11, max: 20 },
+  berat: { min: 21, max: 30 },
+};
 
 const form = reactive({
   nama_pelanggaran: "",
@@ -168,12 +189,23 @@ const errors = reactive({
 const error = ref("");
 const submitting = ref(false);
 
+const pointRange = computed(() => {
+  return pointRanges[form.kategori] || { min: 1, max: 30 };
+});
+
 const resetErrors = () => {
   Object.keys(errors).forEach((key) => {
     errors[key] = "";
   });
 
   error.value = "";
+};
+
+const handleCategoryChange = () => {
+  errors.kategori = "";
+  errors.poin = "";
+
+  form.poin = null;
 };
 
 const mapValidationErrors = (validationErrors) => {
@@ -184,8 +216,45 @@ const mapValidationErrors = (validationErrors) => {
   });
 };
 
+const validateForm = () => {
+  let valid = true;
+
+  if (!form.nama_pelanggaran.trim()) {
+    errors.nama_pelanggaran = "nama pelanggaran wajib diisi.";
+    valid = false;
+  }
+
+  if (!form.kategori) {
+    errors.kategori = "tingkat pelanggaran wajib dipilih.";
+    valid = false;
+  }
+
+  if (
+    form.poin === null ||
+    form.poin === "" ||
+    !Number.isInteger(Number(form.poin))
+  ) {
+    errors.poin = "poin wajib diisi dengan bilangan bulat.";
+    valid = false;
+  } else if (
+    form.poin < pointRange.value.min ||
+    form.poin > pointRange.value.max
+  ) {
+    errors.poin = `poin untuk kategori ${form.kategori} harus antara ${pointRange.value.min} sampai ${pointRange.value.max}.`;
+    valid = false;
+  }
+
+  return valid;
+};
+
 const submit = async () => {
   resetErrors();
+
+  if (!validateForm()) {
+    error.value = "periksa kembali data yang dimasukkan.";
+    return;
+  }
+
   submitting.value = true;
 
   try {
@@ -387,6 +456,12 @@ const goBack = () => {
   box-shadow: 0 0 0 3px #eff6ff;
 }
 
+.field input:disabled {
+  background: #f8fafc;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
 .field input.invalid,
 .field select.invalid,
 .field textarea.invalid {
@@ -396,6 +471,10 @@ const goBack = () => {
 .field small {
   color: #dc2626;
   font-size: 12px;
+}
+
+.field small.hint {
+  color: #64748b;
 }
 
 .switch-wrapper {

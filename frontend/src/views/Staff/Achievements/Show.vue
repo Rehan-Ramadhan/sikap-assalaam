@@ -197,24 +197,18 @@ import { ArrowLeft, CircleAlert, Pencil, Trophy } from "lucide-vue-next";
 const route = useRoute();
 const router = useRouter();
 
-/*
-|--------------------------------------------------------------------------
-| State
-|--------------------------------------------------------------------------
-*/
-
 const loading = ref(true);
 const achievement = ref(null);
 
-/*
-|--------------------------------------------------------------------------
-| Helpers
-|--------------------------------------------------------------------------
-*/
+const getId = () => {
+  const id = Number(route.params.id);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
 
 const getErrorMessage = (error) => {
   return (
     error?.response?.data?.message ||
+    error?.message ||
     "Terjadi kesalahan saat memuat data prestasi."
   );
 };
@@ -228,16 +222,13 @@ const normalizeAchievement = (data) => {
   const cancelledBy = data.cancelled_by || data.cancelledBy || null;
 
   return {
-    id: Number(data.id),
+    id: Number(data.id ?? getId()),
 
     namaSiswa: user.name || user.nama || student.nama || student.name || "-",
 
     nis: student.nis || "-",
-
     tingkatSiswa: student.tingkat || "-",
-
     jurusan: student.jurusan || "-",
-
     nomorKelas: student.nomor_kelas ?? student.nomorKelas ?? "-",
 
     namaPrestasi:
@@ -248,13 +239,9 @@ const normalizeAchievement = (data) => {
       "-",
 
     tingkat: category.tingkat || "-",
-
     poinTercatat: Number(data.poin_tercatat ?? 0),
-
     tanggalPrestasi: data.tanggal_prestasi || "",
-
     keterangan: data.keterangan || "",
-
     status: data.status || "aktif",
 
     dicatatOleh: staffUser.name || staffUser.nama || staff.nama || "-",
@@ -262,59 +249,44 @@ const normalizeAchievement = (data) => {
     cancelledBy: cancelledBy?.name || cancelledBy?.nama || "-",
 
     cancelledAt: data.cancelled_at || null,
-
     cancelReason: data.cancel_reason || "",
   };
 };
-
-/*
-|--------------------------------------------------------------------------
-| Load Data
-|--------------------------------------------------------------------------
-*/
 
 const loadAchievement = async () => {
   loading.value = true;
 
   try {
-    const id = Number(route.params.id);
+    const id = getId();
 
     if (!id) {
-      achievement.value = null;
-      return;
+      throw new Error("ID prestasi pada URL tidak valid.");
     }
 
     const response = await api.get(`/staff/achievements/${id}`);
+    const data = response.data?.data ?? response.data;
 
-    const data = response.data?.data;
-
-    if (!data) {
+    if (!data || !data.id) {
       achievement.value = null;
       return;
     }
 
     achievement.value = normalizeAchievement(data);
+
+    if (!Number.isInteger(achievement.value.id) || achievement.value.id <= 0) {
+      throw new Error("ID prestasi tidak valid.");
+    }
   } catch (error) {
     console.error("Gagal memuat detail prestasi:", error);
-
     achievement.value = null;
-
     window.alert(getErrorMessage(error));
   } finally {
     loading.value = false;
   }
 };
 
-/*
-|--------------------------------------------------------------------------
-| Formatting
-|--------------------------------------------------------------------------
-*/
-
 const getInitial = (name) => {
-  if (!name) {
-    return "?";
-  }
+  if (!name) return "?";
 
   return name
     .split(" ")
@@ -343,15 +315,11 @@ const getStatusLabel = (status) => {
 };
 
 const formatDate = (date) => {
-  if (!date) {
-    return "-";
-  }
+  if (!date) return "-";
 
   const parsedDate = new Date(date);
 
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "-";
-  }
+  if (Number.isNaN(parsedDate.getTime())) return "-";
 
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
@@ -361,15 +329,11 @@ const formatDate = (date) => {
 };
 
 const formatDateTime = (date) => {
-  if (!date) {
-    return "-";
-  }
+  if (!date) return "-";
 
   const parsedDate = new Date(date);
 
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "-";
-  }
+  if (Number.isNaN(parsedDate.getTime())) return "-";
 
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
@@ -380,29 +344,20 @@ const formatDateTime = (date) => {
   }).format(parsedDate);
 };
 
-/*
-|--------------------------------------------------------------------------
-| Navigation
-|--------------------------------------------------------------------------
-*/
-
 const goBack = () => {
   router.push("/staf/prestasi");
 };
 
 const goToEdit = () => {
-  if (!achievement.value) {
+  const id = achievement.value?.id;
+
+  if (!Number.isInteger(id) || id <= 0) {
+    window.alert("ID prestasi tidak valid.");
     return;
   }
 
-  router.push(`/staf/prestasi/${achievement.value.id}/edit`);
+  router.push(`/staf/prestasi/${id}/edit`);
 };
-
-/*
-|--------------------------------------------------------------------------
-| Lifecycle
-|--------------------------------------------------------------------------
-*/
 
 onMounted(() => {
   loadAchievement();

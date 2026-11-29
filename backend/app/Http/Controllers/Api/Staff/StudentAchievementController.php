@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class StudentAchievementController extends Controller
 {
+
     public function index(Request $request)
     {
         $query = StudentAchievement::with([
@@ -23,8 +24,46 @@ class StudentAchievementController extends Controller
             $query->where('student_id', $request->student_id);
         }
 
+        if ($request->filled('tingkat')) {
+            $query->whereHas('student', function ($student) use ($request) {
+                $student->where('tingkat', $request->tingkat);
+            });
+        }
+
+        if ($request->filled('jurusan')) {
+            $query->whereHas('student', function ($student) use ($request) {
+                $student->where('jurusan', $request->jurusan);
+            });
+        }
+
+        if ($request->filled('nomor_kelas')) {
+            $query->whereHas('student', function ($student) use ($request) {
+                $student->where('nomor_kelas', $request->nomor_kelas);
+            });
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        }
+
+        if ($request->filled('tanggal_mulai')) {
+            $query->whereDate(
+                'tanggal_prestasi',
+                '>=',
+                $request->tanggal_mulai
+            );
+        }
+
+        if ($request->filled('tanggal_selesai')) {
+            $query->whereDate(
+                'tanggal_prestasi',
+                '<=',
+                $request->tanggal_selesai
+            );
         }
 
         $data = $query
@@ -98,24 +137,25 @@ class StudentAchievementController extends Controller
         ], 201);
     }
 
-    public function show(StudentAchievement $studentAchievement)
+    public function show(StudentAchievement $achievement)
     {
         return response()->json([
             'success' => true,
             'message' => 'Data prestasi berhasil diambil.',
-            'data' => $studentAchievement->load([
+            'data' => $achievement->load([
                 'student.user',
                 'category',
                 'staff.user',
+                'cancelledBy',
             ]),
         ]);
     }
 
     public function update(
         Request $request,
-        StudentAchievement $studentAchievement
+        StudentAchievement $achievement
     ) {
-        if ($studentAchievement->status === 'dibatalkan') {
+        if ($achievement->status === 'dibatalkan') {
             return response()->json([
                 'success' => false,
                 'message' => 'Prestasi yang dibatalkan tidak dapat diubah.',
@@ -164,15 +204,16 @@ class StudentAchievementController extends Controller
             $data['poin_tercatat'] = $category->poin;
         }
 
-        $studentAchievement->update($data);
+        $achievement->update($data);
 
         return response()->json([
             'success' => true,
             'message' => 'Prestasi berhasil diperbarui.',
-            'data' => $studentAchievement->fresh()->load([
+            'data' => $achievement->fresh()->load([
                 'student.user',
                 'category',
                 'staff.user',
+                'cancelledBy',
             ]),
         ]);
     }

@@ -1,13 +1,11 @@
 <template>
   <AppLayout>
     <div class="page-container">
-      <!-- Back -->
       <button class="back-button" @click="goBack">
         <ArrowLeft :size="18" />
         Kembali
       </button>
 
-      <!-- Header -->
       <div class="page-header">
         <div>
           <h1>Edit Penanganan</h1>
@@ -25,9 +23,7 @@
       <!-- Error -->
       <div v-else-if="error" class="state-card">
         <ClipboardList :size="40" />
-
         <strong>Gagal memuat data</strong>
-
         <span>{{ error }}</span>
 
         <button class="secondary-button" @click="fetchIntervention">
@@ -38,9 +34,7 @@
       <!-- Not Found -->
       <div v-else-if="!intervention" class="state-card">
         <ClipboardList :size="40" />
-
         <strong>Data penanganan tidak ditemukan</strong>
-
         <span>Data yang Anda cari tidak tersedia.</span>
 
         <button class="secondary-button" @click="goBack">
@@ -73,7 +67,6 @@
             <div class="section-header">
               <div>
                 <h3>Informasi Penanganan</h3>
-
                 <p>Informasi ini tidak dapat diubah dari halaman ini.</p>
               </div>
 
@@ -81,19 +74,6 @@
             </div>
 
             <div class="info-grid">
-              <div class="info-item">
-                <span>Pelanggaran</span>
-                <strong>{{ intervention.pelanggaran }}</strong>
-              </div>
-
-              <div class="info-item">
-                <span>Poin Saat Penanganan</span>
-
-                <strong class="point-value">
-                  {{ intervention.poin }} poin
-                </strong>
-              </div>
-
               <div class="info-item">
                 <span>Tahap</span>
 
@@ -108,18 +88,26 @@
               </div>
 
               <div class="info-item">
-                <span>Tanggal Mulai</span>
-                <strong>{{ intervention.tanggalMulai || "-" }}</strong>
-              </div>
+                <span>Poin Saat Penanganan</span>
 
-              <div class="info-item">
-                <span>Petugas</span>
-                <strong>{{ intervention.petugas }}</strong>
+                <strong class="point-value">
+                  {{ intervention.poin }} poin
+                </strong>
               </div>
 
               <div class="info-item">
                 <span>Threshold</span>
                 <strong>{{ intervention.threshold }}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Tanggal Mulai</span>
+                <strong>{{ intervention.tanggalMulai }}</strong>
+              </div>
+
+              <div class="info-item">
+                <span>Petugas</span>
+                <strong>{{ intervention.petugas }}</strong>
               </div>
             </div>
           </div>
@@ -129,14 +117,12 @@
             <div class="section-header">
               <div>
                 <h3>Pembaruan Penanganan</h3>
-
                 <p>Ubah status dan tambahkan catatan penanganan.</p>
               </div>
 
               <FilePenLine :size="20" />
             </div>
 
-            <!-- Status -->
             <div class="form-group">
               <label for="status"> Status <span>*</span> </label>
 
@@ -144,6 +130,7 @@
                 id="status"
                 v-model="form.status"
                 :class="{ error: errors.status }"
+                @change="errors.status = ''"
               >
                 <option value="">Pilih status</option>
                 <option value="menunggu">Menunggu</option>
@@ -156,9 +143,8 @@
               </small>
             </div>
 
-            <!-- Catatan -->
             <div class="form-group">
-              <label for="catatan"> Catatan </label>
+              <label for="catatan">Catatan</label>
 
               <textarea
                 id="catatan"
@@ -167,6 +153,7 @@
                 maxlength="5000"
                 placeholder="Tuliskan catatan mengenai proses penanganan..."
                 :class="{ error: errors.catatan }"
+                @input="errors.catatan = ''"
               ></textarea>
 
               <div class="textarea-footer">
@@ -197,7 +184,12 @@
 
           <!-- Actions -->
           <div class="form-actions">
-            <button type="button" class="secondary-button" @click="goBack">
+            <button
+              type="button"
+              class="secondary-button"
+              :disabled="saving"
+              @click="goBack"
+            >
               Batal
             </button>
 
@@ -262,8 +254,13 @@ const fetchIntervention = async () => {
   intervention.value = null;
 
   try {
-    const response = await api.get(`/staff/interventions/${route.params.id}`);
+    const id = Number(route.params.id);
 
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new Error("ID penanganan pada URL tidak valid.");
+    }
+
+    const response = await api.get(`/staff/interventions/${id}`);
     const data = response?.data?.data;
 
     if (!data) {
@@ -273,8 +270,8 @@ const fetchIntervention = async () => {
 
     intervention.value = normalizeIntervention(data);
 
-    form.value.status = data?.status || "";
-    form.value.catatan = data?.catatan || "";
+    form.value.status = data.status || "";
+    form.value.catatan = data.catatan || "";
   } catch (err) {
     console.error("Gagal mengambil data penanganan:", err);
 
@@ -283,6 +280,7 @@ const fetchIntervention = async () => {
     } else {
       error.value =
         err?.response?.data?.message ||
+        err?.message ||
         "Terjadi kesalahan saat mengambil data penanganan.";
     }
   } finally {
@@ -297,16 +295,16 @@ const fetchIntervention = async () => {
 */
 
 const normalizeIntervention = (item) => {
-  const student = item?.student;
-  const user = student?.user;
+  const student = item?.student || {};
+  const user = student?.user || {};
 
-  const staff = item?.staff;
-  const staffUser = staff?.user;
+  const staff = item?.staff || {};
+  const staffUser = staff?.user || {};
 
-  const threshold = item?.threshold;
+  const threshold = item?.threshold || {};
 
   return {
-    id: item?.id,
+    id: Number(item?.id ?? route.params.id),
 
     siswa: {
       nama: user?.name || user?.nama || student?.name || student?.nama || "-",
@@ -317,24 +315,12 @@ const normalizeIntervention = (item) => {
 
       jurusan: student?.jurusan || "-",
 
-      kelas: student?.nomor_kelas || student?.kelas || "-",
+      kelas: student?.nomor_kelas ?? student?.kelas ?? "-",
     },
 
-    pelanggaran:
-      item?.pelanggaran ||
-      item?.violation?.category?.nama_pelanggaran ||
-      item?.studentViolation?.category?.nama_pelanggaran ||
-      item?.student_violation?.category?.nama_pelanggaran ||
-      "-",
+    tahap: item?.tahap || threshold?.tahap || "-",
 
-    poin:
-      item?.poin ??
-      item?.poin_tercatat ??
-      item?.studentViolation?.poin_tercatat ??
-      item?.student_violation?.poin_tercatat ??
-      0,
-
-    tahap: item?.tahap || "-",
+    poin: Number(item?.poin_saat_penanganan ?? 0),
 
     petugas:
       staffUser?.name || staffUser?.nama || staff?.name || staff?.nama || "-",
@@ -377,35 +363,17 @@ const validateForm = () => {
 
 /*
 |--------------------------------------------------------------------------
-| API Error
-|--------------------------------------------------------------------------
-*/
-
-const handleApiErrors = (error) => {
-  const responseErrors = error?.response?.data?.errors;
-
-  if (responseErrors) {
-    errors.value.status = responseErrors.status?.[0] || "";
-
-    errors.value.catatan = responseErrors.catatan?.[0] || "";
-
-    return;
-  }
-
-  alert(
-    error?.response?.data?.message ||
-      "Terjadi kesalahan saat memperbarui penanganan.",
-  );
-};
-
-/*
-|--------------------------------------------------------------------------
 | Submit
 |--------------------------------------------------------------------------
 */
 
 const handleSubmit = async () => {
-  if (!validateForm()) {
+  if (!validateForm()) return;
+
+  const id = Number(intervention.value?.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    window.alert("ID penanganan tidak valid.");
     return;
   }
 
@@ -417,15 +385,25 @@ const handleSubmit = async () => {
       catatan: form.value.catatan.trim() || null,
     };
 
-    await api.put(`/staff/interventions/${intervention.value.id}`, payload);
+    const response = await api.put(`/staff/interventions/${id}`, payload);
 
-    alert("Penanganan berhasil diperbarui.");
+    window.alert(response.data?.message || "Penanganan berhasil diperbarui.");
 
-    router.push(`/staf/penanganan/${intervention.value.id}`);
+    router.push(`/staf/penanganan/${id}`);
   } catch (err) {
     console.error("Gagal memperbarui penanganan:", err);
 
-    handleApiErrors(err);
+    const responseErrors = err?.response?.data?.errors;
+
+    if (responseErrors) {
+      errors.value.status = responseErrors.status?.[0] || "";
+      errors.value.catatan = responseErrors.catatan?.[0] || "";
+    } else {
+      window.alert(
+        err?.response?.data?.message ||
+          "Terjadi kesalahan saat memperbarui penanganan.",
+      );
+    }
   } finally {
     saving.value = false;
   }
@@ -433,7 +411,7 @@ const handleSubmit = async () => {
 
 /*
 |--------------------------------------------------------------------------
-| Helper
+| Helpers
 |--------------------------------------------------------------------------
 */
 
@@ -442,6 +420,7 @@ const getInitial = (name) => {
 
   return name
     .split(" ")
+    .filter(Boolean)
     .map((word) => word.charAt(0))
     .slice(0, 2)
     .join("")
@@ -456,15 +435,15 @@ const getStageLabel = (stage) => {
     kepala_sekolah: "Kepala Sekolah",
   };
 
-  return labels[stage] || stage;
+  return labels[stage] || stage || "-";
 };
 
 const getStageClass = (stage) => {
-  return `stage-${stage}`;
+  return `stage-${stage || "default"}`;
 };
 
 const formatDate = (value) => {
-  if (!value) return null;
+  if (!value) return "-";
 
   const date = new Date(value);
 
@@ -486,7 +465,13 @@ const formatDate = (value) => {
 */
 
 const goBack = () => {
-  router.push(`/staf/penanganan/${route.params.id}`);
+  const id = Number(route.params.id);
+
+  if (Number.isInteger(id) && id > 0) {
+    router.push(`/staf/penanganan/${id}`);
+  } else {
+    router.push("/staf/penanganan");
+  }
 };
 
 onMounted(fetchIntervention);
