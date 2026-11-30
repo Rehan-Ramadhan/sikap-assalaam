@@ -924,6 +924,9 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  height: 74px;
+  min-height: 0;
+  box-sizing: border-box;
 
   padding: 17px;
 
@@ -934,6 +937,7 @@ onMounted(async () => {
 
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
 }
+
 
 .stat-card span {
   display: block;
